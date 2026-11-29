@@ -96,8 +96,9 @@ class PreventiveMaintenanceService:
 
     # ------------------------------------------------------------------ plan
 
-    def _plan_context(self, uow: UnitOfWork, principal: Principal, plan_id: str, for_update: bool):
-        plan = uow.preventive.get_plan(plan_id, for_update=for_update)
+    def _plan_context(self, uow: UnitOfWork, principal: Principal, plan_id: str, for_update: bool,
+                      for_share: bool = False):
+        plan = uow.preventive.get_plan(plan_id, for_update=for_update, for_share=for_share)
         if plan is None:
             raise ResourceNotFound()
         loc = uow.locations.get(plan.location_id)
@@ -208,7 +209,9 @@ class PreventiveMaintenanceService:
 
         def handler(uow: UnitOfWork) -> CommandResult:
             now = self._clock.now()
-            plan, loc, rel = self._plan_context(uow, ctx.principal, plan_id, for_update=False)
+            # FOR SHARE: generaciones concurrentes no se bloquean entre sí (las ordena el índice único), pero
+            # una suspensión espera y una generación posterior a la suspensión la ve (R-CR02-7).
+            plan, loc, rel = self._plan_context(uow, ctx.principal, plan_id, for_update=False, for_share=True)
             if not rel & PLAN_TRANSITIONS["generate"].actors:
                 raise ActionForbidden()
             plan.ensure_can_generate()  # CR-02-BR-06, con el motivo de la suspensión

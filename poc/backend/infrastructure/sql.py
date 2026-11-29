@@ -609,8 +609,9 @@ class SqlPreventive:
                "freq": plan.frequency_months, "start": plan.starts_on, "checklist": _json(plan.checklist),
                "status": plan.status, "ver": plan.row_version, "by": plan.created_by, "now": plan.created_at})
 
-    def get_plan(self, plan_id: str, *, for_update: bool = False) -> PreventivePlan | None:
-        sql = "SELECT * FROM preventive_plan WHERE plan_id = :id" + (" FOR UPDATE" if for_update else "")
+    def get_plan(self, plan_id: str, *, for_update: bool = False, for_share: bool = False) -> PreventivePlan | None:
+        lock = " FOR UPDATE" if for_update else (" FOR SHARE" if for_share else "")
+        sql = "SELECT * FROM preventive_plan WHERE plan_id = :id" + lock
         row = self.c.execute(text(sql), {"id": plan_id}).mappings().first()
         return self._map(row) if row else None
 
