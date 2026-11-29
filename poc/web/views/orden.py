@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from web.ui import footer, label, refresh_button, show_result
+from web.ui import footer, label, origin, refresh_button, show_result
 
 api = st.session_state.get("api")
 st.title("📋 Orden de trabajo")
@@ -28,8 +28,14 @@ a.metric("Estado", label(wo["status"]))
 b.metric("Técnico", wo["assigneeId"] or "— sin asignar")
 c.metric("Vence (due_at, UTC)", wo["dueAt"][:16].replace("T", " "))
 d.metric("SLA", label(wo["slaState"]))
-st.caption(f"Urgencia {wo['urgency']} · política {wo['policyVersion']} · solicitud {wo['requestId']} · "
+st.caption(f"{origin(wo)} · urgencia {wo['urgency']} · política {wo['policyVersion']} · "
            f"versión {wo['etag']} · sus relaciones: {', '.join(wo['yourRelations']) or '—'}")
+if wo.get("lineage"):
+    lin = wo["lineage"]
+    ins = lin.get("inspection") or {}
+    st.info(f"Cadena CR-02: plan **{lin['planId']}** → preventiva **{lin['preventiveWorkOrderId']}** → inspección "
+            f"**{ins.get('inspectionId') or '—'}** ({ins.get('result') or 'pendiente'}) → correctiva "
+            f"**{lin.get('correctiveWorkOrderId') or '—'}**")
 
 cands = api.get(f"/work-orders/{wid}/assignment-candidates")
 with st.form("asignar"):

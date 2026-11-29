@@ -73,7 +73,8 @@ def test_only_assigned_technician_starts_blocks_completes():
 
 
 def test_confirmation_actors():
-    assert WORK_ORDER_TRANSITIONS["confirm"].actors == {Actor.REQUEST_OWNER, Actor.BUILDING_REP}
+    # E4 (CR-02, E4-ADR-010): se agrega PLAN_SUPERVISOR para órdenes sin solicitante; el resto no cambia.
+    assert WORK_ORDER_TRANSITIONS["confirm"].actors == {Actor.REQUEST_OWNER, Actor.BUILDING_REP, Actor.PLAN_SUPERVISOR}
     assert WORK_ORDER_TRANSITIONS["admin_close"].actors == {Actor.SUPERVISOR, Actor.SYSTEM}
 
 

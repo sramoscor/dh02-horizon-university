@@ -8,7 +8,7 @@ ROLE_ASSIGNMENT activas, resueltas en el servidor al validar la sesión.
 from dataclasses import dataclass
 
 from backend.application.ports import Location, RoleGrant
-from backend.domain.enums import Role, ScopeType
+from backend.domain.enums import Role, ScopeType, WorkOrderOrigin
 from backend.domain.errors import ActionForbidden
 from backend.domain.model import MaintenanceRequest, WorkOrder
 from backend.domain.transitions import Actor
@@ -45,6 +45,7 @@ ROLE_FOR_ACTOR = {
     Actor.SUPERVISOR: Role.SUPERVISOR,
     Actor.ASSIGNED_TECHNICIAN: Role.TECHNICIAN,
     Actor.BUILDING_REP: Role.BUILDING_REP,
+    Actor.PLAN_SUPERVISOR: Role.SUPERVISOR,
     Actor.SYSTEM: "SYSTEM",
 }
 
@@ -68,7 +69,7 @@ class AuthorizationService:
         p: Principal,
         wo: WorkOrder,
         loc: Location,
-        requester_id: str,
+        requester_id: str | None,
         assignee_id: str | None,
     ) -> set[Actor]:
         if p is SYSTEM_PRINCIPAL:
@@ -88,7 +89,26 @@ class AuthorizationService:
                 rel.add(Actor.REQUEST_OWNER)
             if p.covers(Role.BUILDING_REP, loc) and p.has_role(Role.BUILDING_REP):
                 rel.add(Actor.BUILDING_REP)
+            # CR-02 (E4-ADR-010): una orden preventiva o correctiva no tiene solicitante; el supervisor con
+            # alcance responde por ella. La separación de funciones se mantiene: el ejecutor no confirma.
+            if wo.origin != WorkOrderOrigin.REACTIVE and p.covers(Role.SUPERVISOR, loc):
+                rel.add(Actor.PLAN_SUPERVISOR)
         return rel
+
+    def plan_relations(self, p: Principal, loc: Location) -> set[Actor]:
+        """CR-02: quién gestiona un plan preventivo. Supervisor y coordinador según su alcance (§9.1)."""
+        if p is SYSTEM_PRINCIPAL:
+            return {Actor.SYSTEM}
+        rel: set[Actor] = set()
+        if p.covers(Role.SUPERVISOR, loc):
+            rel.add(Actor.SUPERVISOR)
+        if p.covers(Role.COORDINATOR, loc):
+            rel.add(Actor.COORDINATOR)
+        return rel
+
+    def can_read_plan(self, p: Principal, loc: Location) -> bool:
+        """Planes: supervisor y coordinador con alcance; el director ve reportes (§9.1)."""
+        return bool(self.plan_relations(p, loc)) or p.has_role(Role.DIRECTOR)
 
     # ---------------------------------------------------------------- lecturas (§9.1 "Ver orden")
 
@@ -102,7 +122,7 @@ class AuthorizationService:
             raise ActionForbidden()
 
     def ensure_can_read_work_order(
-        self, p: Principal, wo: WorkOrder, loc: Location, requester_id: str, assignee_id: str | None
+        self, p: Principal, wo: WorkOrder, loc: Location, requester_id: str | None, assignee_id: str | None
     ) -> set[Actor]:
         rel = self.work_order_relations(p, wo, loc, requester_id, assignee_id)
         if not rel:
@@ -110,7 +130,7 @@ class AuthorizationService:
         return rel
 
     def ensure_can_read_history(
-        self, p: Principal, wo: WorkOrder, loc: Location, requester_id: str, assignee_id: str | None
+        self, p: Principal, wo: WorkOrder, loc: Location, requester_id: str | None, assignee_id: str | None
     ) -> None:
         """Historial: coordinador/supervisor con alcance, técnico asignado y director (QS-03)."""
         rel = self.work_order_relations(p, wo, loc, requester_id, assignee_id)

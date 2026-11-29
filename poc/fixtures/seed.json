@@ -59,5 +59,24 @@
   "workOrders": [
     {"id": "WO-3000", "request": "SR-2040", "triage": "TRG-9900", "coordinator": "coord-04", "location": "ING-B-110",
      "category": "PLUMBING", "urgency": "MEDIUM", "assignee": "TECH-014", "status": "ASSIGNED"}
+  ],
+  "_commentPlans": "CR-02 (Evaluación 4): planes preventivos sintéticos. Sus órdenes se generan por período desde la API o el worker.",
+  "preventivePlans": [
+    {"id": "PM-501", "title": "Inspección trimestral de ventilación y aire acondicionado — Lab. de Física L-101",
+     "location": "CIE-L-101", "category": "HVAC", "frequencyMonths": 3, "startsOn": "2026-10-01", "createdBy": "sup-01",
+     "checklist": ["Filtros de aire limpios y sin obstrucciones",
+                   "Rejillas de ventilación libres y con flujo de aire",
+                   "Ruido y vibración del equipo dentro de lo normal",
+                   "Drenaje de condensado sin fugas",
+                   "El termostato responde y marca la temperatura correcta"]},
+    {"id": "PM-502", "title": "Revisión mensual de grifería, lavaojos y desagües — Lab. de Química L-204",
+     "location": "CIE-L-204", "category": "PLUMBING", "frequencyMonths": 1, "startsOn": "2026-11-01", "createdBy": "sup-01",
+     "checklist": ["Lavaojos de emergencia con flujo y presión adecuados",
+                   "Llaves y grifos sin goteo",
+                   "Desagües sin obstrucción ni malos olores",
+                   "Tuberías visibles sin humedad ni corrosión"]},
+    {"id": "PM-503", "title": "Inspección semestral del tablero eléctrico — Taller B-110",
+     "location": "ING-B-110", "category": "ELECTRICAL", "frequencyMonths": 6, "startsOn": "2026-07-01", "createdBy": "sup-01",
+     "checklist": ["Tablero rotulado y con tapa", "Sin calentamiento visible en breakers", "Puesta a tierra verificada"]}
   ]
 }

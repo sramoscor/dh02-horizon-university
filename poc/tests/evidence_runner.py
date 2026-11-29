@@ -46,8 +46,16 @@ CATALOG = [
     ("T-ARCH-01", "P0", "Reglas de dependencias"),
     ("T-ENV-01", "P0", "Arranque desde cero con datos semilla"),
     ("T-REC-01", "P2", "Reiniciar API y worker conservando la BD"),
+    # Evaluación 4 · CR-02 (docs/evaluation-4/trazabilidad.md). Prioridad CR = exigida por la solicitud de cambio.
+    ("T-CR02-01", "CR", "Plan + período generan una sola orden; regenerar (también en paralelo) no duplica"),
+    ("T-CR02-02", "CR", "Inspección fallida → orden correctiva vinculada, en la misma transacción"),
+    ("T-CR02-03", "CR", "No completar sin inspección; la inspección no se reemplaza"),
+    ("T-CR02-04", "CR", "Suspender o modificar el plan conserva las órdenes anteriores"),
+    ("T-CR02-05", "CR", "Permisos de planes por rol y alcance; el ejecutor no confirma"),
+    ("T-CR02-06", "CR", "Migración 0001 → 0002 conserva los datos de la Evaluación 3"),
+    ("T-CR02-07", "CR", "Regresión: los reportes reactivos siguen junto a las preventivas"),
 ]
-NOT_IMPLEMENTED_REASON = "Prueba diseñada en §10.3 pero no implementada en este incremento (diseñado, no implementado)."
+NOT_IMPLEMENTED_REASON = "Prueba diseñada en §10.3 pero no implementada todavía (diseñado, no implementado)."
 
 
 class Tee:
@@ -156,7 +164,7 @@ def write_summary(statuses: dict[str, str], command: str, log: str, exit_code: i
     env = environment()
     counts = {s: sum(1 for v in statuses.values() if v == s) for s in ("PASSED", "FAILED", "NOT_EXECUTED")}
     lines = [
-        "# Resumen de evidencia — DH-02 · Evaluación 3",
+        "# Resumen de evidencia — DH-02 · Evaluación 4 (CR-02 + regresión de la Evaluación 3)",
         "",
         f"- **Ejecutado:** {datetime.now(UTC).isoformat(timespec='seconds')}",
         f"- **Commit:** `{os.environ.get('SOURCE_COMMIT', 'unknown')}` (árbol con cambios sin confirmar: "

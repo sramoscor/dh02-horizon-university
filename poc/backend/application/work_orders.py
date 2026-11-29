@@ -14,6 +14,7 @@ from backend.domain.enums import (
     BlockType,
     ConfirmationOutcome,
     Role,
+    WorkOrderOrigin,
     WorkOrderStatus,
 )
 from backend.domain.errors import ActionForbidden, InvalidStateTransition, ResourceNotFound, ValidationFailed
@@ -36,8 +37,21 @@ class OrderContext:
 
     wo: WorkOrder
     location: Location
-    requester_id: str
+    requester_id: str | None  # None en órdenes preventivas y correctivas (E4-ADR-010)
     relations: set[Actor]
+
+
+def load_order_context(uow: UnitOfWork, authz: AuthorizationService, principal: Principal, work_order_id: str,
+                       for_update: bool) -> OrderContext:
+    """Carga la orden y calcula las relaciones del actor. La comparten Órdenes y Mantenimiento preventivo."""
+    wo = uow.work_orders.get(work_order_id, for_update=for_update)
+    if wo is None:
+        raise ResourceNotFound()
+    loc = uow.locations.get(wo.location_id)
+    req = uow.requests.get(wo.request_id) if wo.request_id else None
+    requester_id = req.requester_id if req else None
+    rel = authz.work_order_relations(principal, wo, loc, requester_id, wo.assignee_id)
+    return OrderContext(wo, loc, requester_id, rel)
 
 
 def work_order_dto(wo: WorkOrder, extra: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -57,6 +71,10 @@ def work_order_dto(wo: WorkOrder, extra: dict[str, Any] | None = None) -> dict[s
         "etag": wo.etag(),
         "createdAt": wo.created_at.isoformat(),
         "closedAt": wo.closed_at.isoformat() if wo.closed_at else None,
+        "origin": str(wo.origin),
+        "planId": wo.plan_id,
+        "periodKey": wo.period_key,
+        "sourceInspectionId": wo.source_inspection_id,
         **(extra or {}),
     }
 
@@ -116,13 +134,7 @@ class WorkOrderService:
     # ------------------------------------------------------------------ contexto y autorización
 
     def _context(self, uow: UnitOfWork, principal: Principal, work_order_id: str, for_update: bool) -> OrderContext:
-        wo = uow.work_orders.get(work_order_id, for_update=for_update)
-        if wo is None:
-            raise ResourceNotFound()
-        loc = uow.locations.get(wo.location_id)
-        req = uow.requests.get(wo.request_id)
-        rel = self._authz.work_order_relations(principal, wo, loc, req.requester_id, wo.assignee_id)
-        return OrderContext(wo, loc, req.requester_id, rel)
+        return load_order_context(uow, self._authz, principal, work_order_id, for_update)
 
     def _transition(
         self,
@@ -223,11 +235,18 @@ class WorkOrderService:
 
     def complete(self, ctx: CommandContext, work_order_id: str) -> CommandResult:
         def effects(uow, oc: OrderContext, now, role):
-            if uow.work_log.observation_count(oc.wo.work_order_id) == 0:
+            if oc.wo.origin == WorkOrderOrigin.PREVENTIVE:
+                # CR-02-BR-03: una preventiva no se completa sin la lista de chequeo y sus hallazgos.
+                if uow.preventive.inspection_for(oc.wo.work_order_id) is None:
+                    raise ValidationFailed("Registre la inspección (lista de chequeo) antes de finalizar.",
+                                           fields={"inspection": "obligatoria"})
+            elif uow.work_log.observation_count(oc.wo.work_order_id) == 0:
                 raise ValidationFailed("Registre al menos una observación antes de finalizar (§6.6).",
                                        fields={"observations": "obligatorio"})
-            self._emit(uow, ctx, now, oc.wo, "WorkOrderPendingConfirmation", {},
-                       [oc.requester_id, oc.location.building_representative_id])
+            confirmers = [oc.requester_id, oc.location.building_representative_id]
+            if oc.wo.origin != WorkOrderOrigin.REACTIVE:
+                confirmers.append(SUPERVISORS)  # sin solicitante: responde el supervisor (E4-ADR-010)
+            self._emit(uow, ctx, now, oc.wo, "WorkOrderPendingConfirmation", {}, confirmers)
             return None
 
         return self._transition(ctx, "work_order.complete", work_order_id, "complete", {}, effects)
@@ -250,7 +269,7 @@ class WorkOrderService:
                                               ConfirmationOutcome.CONFIRMED, reason, now)
                 oc.wo.closed_at = now
                 uow.work_log.end_active_assignments(oc.wo.work_order_id, now)
-                self._emit(uow, ctx, now, oc.wo, "WorkOrderClosed", {}, [oc.requester_id])
+                self._emit(uow, ctx, now, oc.wo, "WorkOrderClosed", {}, [oc.requester_id or SUPERVISORS])
             return None
 
         return self._transition(ctx, "work_order.confirm", work_order_id, "reopen" if reopening else "confirm",
@@ -345,14 +364,42 @@ class WorkOrderService:
             }
             if internal:
                 extra["safetyFlag"] = oc.wo.safety_flag
+            extra["lineage"] = self._lineage(uow, oc.wo)
+            if oc.wo.checklist is not None:
+                extra["checklist"] = oc.wo.checklist
             return work_order_dto(oc.wo, extra)
+
+    @staticmethod
+    def _lineage(uow: UnitOfWork, wo: WorkOrder) -> dict[str, Any] | None:
+        """CR-02: plan → orden preventiva → inspección → orden correctiva, consultable desde cualquier punta."""
+        if wo.origin == WorkOrderOrigin.PREVENTIVE:
+            inspection = uow.preventive.inspection_for(wo.work_order_id)
+            corrective = (uow.work_orders.by_source_inspection(inspection["inspectionId"])
+                          if inspection else None)
+            return {"planId": wo.plan_id, "periodKey": wo.period_key, "preventiveWorkOrderId": wo.work_order_id,
+                    "inspection": inspection,
+                    "correctiveWorkOrderId": corrective.work_order_id if corrective else None,
+                    "correctiveStatus": corrective.status if corrective else None}
+        if wo.origin == WorkOrderOrigin.CORRECTIVE:
+            inspection = uow.preventive.get_inspection(wo.source_inspection_id)
+            return {"planId": inspection["planId"], "preventiveWorkOrderId": inspection["workOrderId"],
+                    "inspection": inspection, "correctiveWorkOrderId": wo.work_order_id,
+                    "correctiveStatus": wo.status}
+        return None
+
+    def lineage_ids(self, uow: UnitOfWork, wo: WorkOrder) -> list[str]:
+        lineage = self._lineage(uow, wo) or {}
+        ids = [wo.work_order_id, wo.request_id, lineage.get("planId"), lineage.get("preventiveWorkOrderId"),
+               (lineage.get("inspection") or {}).get("inspectionId"), lineage.get("correctiveWorkOrderId")]
+        return list(dict.fromkeys(i for i in ids if i))
 
     def history(self, principal: Principal, work_order_id: str) -> list[dict[str, Any]]:
         """QS-03 / E2-FR-09: autor, rol, momento, estado anterior/posterior, motivo y correlación."""
         with self._uow_factory() as uow:
             oc = self._context(uow, principal, work_order_id, for_update=False)
             self._authz.ensure_can_read_history(principal, oc.wo, oc.location, oc.requester_id, oc.wo.assignee_id)
-            return uow.audit.for_entities([oc.wo.work_order_id, oc.wo.request_id])
+            # CR-02: el historial de una preventiva o correctiva incluye su plan, inspección y orden vinculada.
+            return uow.audit.for_entities(self.lineage_ids(uow, oc.wo))
 
     def search(self, principal: Principal, filters: dict[str, Any]) -> list[dict[str, Any]]:
         """T-FUN-05: resultados acotados por rol y alcance."""
@@ -365,8 +412,9 @@ class WorkOrderService:
                 if principal.has_role(Role.DIRECTOR) and not filters.get("mine"):
                     visible.append(wo)
                     continue
-                req = uow.requests.get(wo.request_id)
-                if self._authz.work_order_relations(principal, wo, loc, req.requester_id, wo.assignee_id):
+                req = uow.requests.get(wo.request_id) if wo.request_id else None
+                if self._authz.work_order_relations(principal, wo, loc, req.requester_id if req else None,
+                                                    wo.assignee_id):
                     visible.append(wo)
             now = self._clock.now()
             return [work_order_dto(wo, {"overdue": wo.due_at < now and wo.status in

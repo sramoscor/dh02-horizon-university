@@ -30,7 +30,8 @@ DATABASE_URL_TEST = os.environ.get("DATABASE_URL_TEST")
 MOCKS_URL = os.environ.get("MOCKS_URL")
 USERS = {u["subject"]: u["displayName"] for u in json.loads((FIXTURES / "users.json").read_text())["users"]}
 TABLES = ["maintenance_request", "triage_record", "work_order", "assignment", "block_event", "material_usage",
-          "observation", "completion_confirmation", "audit_event", "outbox_event", "command_receipt"]
+          "observation", "completion_confirmation", "audit_event", "outbox_event", "command_receipt",
+          "preventive_plan", "inspection_record"]
 
 
 @pytest.fixture(scope="session")

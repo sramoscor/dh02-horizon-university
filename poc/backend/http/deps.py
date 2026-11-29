@@ -9,6 +9,7 @@ from backend.application.access import AccessService
 from backend.application.authorization import Principal
 from backend.application.commands import CommandContext
 from backend.application.operations import DemoControl, OperationsService
+from backend.application.preventive import PreventiveMaintenanceService
 from backend.application.requests import RequestService
 from backend.application.triage import TriageApplicationService
 from backend.application.work_orders import WorkOrderService
@@ -25,6 +26,7 @@ class Services:
     triage: TriageApplicationService
     work_orders: WorkOrderService
     operations: OperationsService
+    preventive: PreventiveMaintenanceService
     demo: DemoControl | None
     cookie_secure: bool
 
@@ -97,6 +99,7 @@ def versioned(prefix: str, param: str):
 
 request_version = versioned("request", "request_id")
 work_order_version = versioned("work-order", "work_order_id")
+plan_version = versioned("preventive-plan", "plan_id")
 
 
 def new_correlation_id() -> str:

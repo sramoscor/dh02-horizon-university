@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any
 
-from backend.domain.enums import Category, Urgency
+from backend.domain.enums import Category, Urgency, WorkOrderOrigin
 from backend.domain.errors import PreconditionFailed
 from backend.domain.transitions import Transition
 
@@ -43,8 +43,8 @@ class MaintenanceRequest:
 @dataclass
 class WorkOrder:
     work_order_id: str
-    request_id: str
-    triage_id: str
+    request_id: str | None  # None en órdenes preventivas y correctivas (E4-ADR-010)
+    triage_id: str | None
     location_id: str
     category: Category
     discriminator: str
@@ -57,6 +57,12 @@ class WorkOrder:
     created_at: datetime
     closed_at: datetime | None = None
     assignee_id: str | None = field(default=None, compare=False)
+    # CR-02: origen de la orden y su vínculo con el plan o la inspección que la originó.
+    origin: str = WorkOrderOrigin.REACTIVE
+    plan_id: str | None = None
+    period_key: str | None = None
+    source_inspection_id: str | None = None
+    checklist: list[dict[str, str]] | None = None  # copia de la lista del plan al generar (CR-02-BR-05)
 
     def etag(self) -> str:
         return f'"work-order-{self.work_order_id}-v{self.row_version}"'

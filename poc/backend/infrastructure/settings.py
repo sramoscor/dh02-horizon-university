@@ -36,3 +36,6 @@ class Settings:
     overdue_check_seconds: float = field(
         default_factory=lambda: float(os.environ.get("OVERDUE_CHECK_SECONDS", "60")))
     campus_holidays: str = field(default_factory=lambda: os.environ.get("CAMPUS_HOLIDAYS", ""))
+    # CR-02 (E4-ADR-011): cada cuánto el worker genera el período vigente de los planes activos (0 = apagado).
+    preventive_generation_seconds: float = field(
+        default_factory=lambda: float(os.environ.get("PREVENTIVE_GENERATION_SECONDS", "300")))

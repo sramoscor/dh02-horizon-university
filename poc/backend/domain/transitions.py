@@ -8,7 +8,7 @@ recurso los habilita. La autorización (application/authorization.py) calcula la
 from dataclasses import dataclass
 from enum import StrEnum
 
-from backend.domain.enums import ACTIVE_WORK_ORDER_STATUSES, RequestStatus, WorkOrderStatus
+from backend.domain.enums import ACTIVE_WORK_ORDER_STATUSES, PlanStatus, RequestStatus, WorkOrderStatus
 from backend.domain.errors import ActionForbidden, InvalidStateTransition, ValidationFailed
 
 
@@ -20,6 +20,9 @@ class Actor(StrEnum):
     SUPERVISOR = "SUPERVISOR"
     ASSIGNED_TECHNICIAN = "ASSIGNED_TECHNICIAN"
     BUILDING_REP = "BUILDING_REP"
+    # CR-02 (E4-ADR-010): en órdenes preventivas y correctivas no hay solicitante; el supervisor con alcance
+    # sobre la ubicación responde por el trabajo planificado y puede confirmarlo o reabrirlo.
+    PLAN_SUPERVISOR = "PLAN_SUPERVISOR"
     SYSTEM = "SYSTEM"
 
 
@@ -58,7 +61,7 @@ REQUEST_TRANSITIONS: dict[str, Transition] = {
 }
 
 COORD_OR_SUP = {A.COORDINATOR, A.SUPERVISOR}
-CONFIRMERS = {A.REQUEST_OWNER, A.BUILDING_REP}
+CONFIRMERS = {A.REQUEST_OWNER, A.BUILDING_REP, A.PLAN_SUPERVISOR}
 
 # §6.6 — ciclo de vida de la orden de trabajo (tabla de transiciones)
 WORK_ORDER_TRANSITIONS: dict[str, Transition] = {
@@ -86,6 +89,23 @@ WORK_ORDER_TRANSITIONS: dict[str, Transition] = {
         _t("cancel", ACTIVE_WORK_ORDER_STATUSES, WS.CANCELLED, COORD_OR_SUP, requires_reason=True),
     ]
 }
+
+# CR-02 — ciclo de vida del plan preventivo. `update` y `generate` no cambian el estado (target None).
+PS = PlanStatus
+PLAN_TRANSITIONS: dict[str, Transition] = {
+    t.command: t
+    for t in [
+        _t("update", {PS.ACTIVE, PS.SUSPENDED}, None, {A.SUPERVISOR}),
+        _t("suspend", {PS.ACTIVE}, PS.SUSPENDED, {A.SUPERVISOR}, requires_reason=True),  # CR-02-BR-05
+        _t("resume", {PS.SUSPENDED}, PS.ACTIVE, {A.SUPERVISOR}),
+        # CR-02-BR-06: solo un plan activo genera; el worker lo hace como actor de sistema (E4-ADR-011).
+        _t("generate", {PS.ACTIVE}, None, {A.SUPERVISOR, A.COORDINATOR, A.SYSTEM}),
+    ]
+}
+
+# CR-02-BR-03: la inspección la registra el técnico asignado mientras ejecuta la orden preventiva.
+INSPECTION_STATES = frozenset({WS.IN_PROGRESS})
+INSPECTORS = frozenset({A.ASSIGNED_TECHNICIAN})
 
 # Registro de trabajo (no cambia estado, pero exige relación y estado válido): E2-FR-05, BR-13.
 WORK_RECORDING_STATES = frozenset({WS.ASSIGNED, WS.IN_PROGRESS, WS.BLOCKED})

@@ -25,9 +25,10 @@ from backend.application.ports import (
     Space,
 )
 from backend.domain.enums import ACTIVE_WORK_ORDER_STATUSES, Category, Urgency
-from backend.domain.errors import DuplicateCandidateExists
+from backend.domain.errors import DuplicateCandidateExists, InvalidStateTransition
 from backend.domain.model import MaintenanceRequest, WorkOrder
 from backend.domain.policies import DuplicateCandidate, PolicyRules, TechnicianCandidate, parse_rules
+from backend.domain.preventive import PreventivePlan
 
 ACTIVE_SQL = "(" + ", ".join(f"'{s.value}'" for s in sorted(ACTIVE_WORK_ORDER_STATUSES)) + ")"
 OPEN_REQUEST_SQL = "('SUBMITTED', 'UNDER_TRIAGE', 'NEEDS_INFO')"
@@ -140,24 +141,37 @@ class SqlWorkOrders:
             location_id=r["location_id"], category=Category(r["category"]), discriminator=r["discriminator"],
             urgency=Urgency(r["urgency"]), safety_flag=r["safety_flag"], status=r["status"], due_at=r["due_at"],
             policy_version=r["policy_version"], row_version=r["row_version"], created_at=r["created_at"],
-            closed_at=r["closed_at"], assignee_id=r["assignee_id"],
+            closed_at=r["closed_at"], assignee_id=r["assignee_id"], origin=r["origin"], plan_id=r["plan_id"],
+            period_key=r["period_key"], source_inspection_id=r["source_inspection_id"], checklist=r["checklist"],
         )
 
     def add(self, wo: WorkOrder) -> None:
         params = {"id": wo.work_order_id, "req": wo.request_id, "trg": wo.triage_id, "loc": wo.location_id,
                   "cat": wo.category.value, "disc": wo.discriminator, "urg": wo.urgency.value,
                   "safety": wo.safety_flag, "status": wo.status, "due": wo.due_at, "pol": wo.policy_version,
-                  "ver": wo.row_version, "now": wo.created_at}
+                  "ver": wo.row_version, "now": wo.created_at, "origin": str(wo.origin), "plan": wo.plan_id,
+                  "period": wo.period_key, "src": wo.source_inspection_id, "checklist": _json(wo.checklist)}
         try:
             # SAVEPOINT: si la restricción falla, todavía podemos leer la orden ganadora en esta transacción.
             with self.c.begin_nested():
                 self.c.execute(text("""
                     INSERT INTO work_order (work_order_id, request_id, triage_id, location_id, category,
-                        discriminator, urgency, safety_flag, status, due_at, policy_version, row_version, created_at)
-                    VALUES (:id, :req, :trg, :loc, :cat, :disc, :urg, :safety, :status, :due, :pol, :ver, :now)
+                        discriminator, urgency, safety_flag, status, due_at, policy_version, row_version, created_at,
+                        origin, plan_id, period_key, source_inspection_id, checklist)
+                    VALUES (:id, :req, :trg, :loc, :cat, :disc, :urg, :safety, :status, :due, :pol, :ver, :now,
+                        :origin, :plan, :period, :src, CAST(:checklist AS jsonb))
                 """), params)
         except IntegrityError as exc:
             constraint = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+            if constraint == "uq_work_order_plan_period":  # CR-02-BR-02, E4-ADR-011
+                existing = self.c.execute(text(
+                    "SELECT work_order_id FROM work_order WHERE plan_id = :plan AND period_key = :period "
+                    "AND origin = 'PREVENTIVE'"), params).scalar()
+                raise DuplicateCandidateExists(existing) from None
+            if constraint == "uq_work_order_source_inspection":  # CR-02-BR-04: un correctivo por inspección
+                existing = self.c.execute(text(
+                    "SELECT work_order_id FROM work_order WHERE source_inspection_id = :src"), params).scalar()
+                raise DuplicateCandidateExists(existing) from None
             if constraint == "uq_work_order_active_slot":  # E2-ADR-003, QS-01
                 existing = self.c.execute(text(f"""
                     SELECT work_order_id FROM work_order WHERE location_id = :loc AND category = :cat
@@ -196,7 +210,8 @@ class SqlWorkOrders:
 
     def search(self, filters: dict[str, Any], limit: int = 100) -> list[WorkOrder]:
         clauses, params = ["TRUE"], {"limit": min(limit, 500)}
-        for key, column in (("status", "w.status"), ("category", "w.category"), ("locationId", "w.location_id")):
+        for key, column in (("status", "w.status"), ("category", "w.category"), ("locationId", "w.location_id"),
+                            ("origin", "w.origin"), ("planId", "w.plan_id")):
             if filters.get(key):
                 clauses.append(f"{column} = ANY(:{key})")
                 params[key] = [v for v in str(filters[key]).split(",") if v]
@@ -221,6 +236,22 @@ class SqlWorkOrders:
             ) <= :cutoff
         """), {"cutoff": cutoff}).scalars()
         return list(rows)
+
+    def by_plan_period(self, plan_id: str, period_key: str) -> WorkOrder | None:
+        row = self.c.execute(text(WO_SELECT + " WHERE w.plan_id = :p AND w.period_key = :k "
+                                              "AND w.origin = 'PREVENTIVE'"),
+                             {"p": plan_id, "k": period_key}).mappings().first()
+        return self._map(row) if row else None
+
+    def by_source_inspection(self, inspection_id: str) -> WorkOrder | None:
+        row = self.c.execute(text(WO_SELECT + " WHERE w.source_inspection_id = :i"),
+                             {"i": inspection_id}).mappings().first()
+        return self._map(row) if row else None
+
+    def for_plan(self, plan_id: str) -> list[WorkOrder]:
+        rows = self.c.execute(text(WO_SELECT + " WHERE w.plan_id = :p ORDER BY w.period_key DESC"),
+                              {"p": plan_id}).mappings()
+        return [self._map(r) for r in rows]
 
     def overdue_candidates(self, now: datetime) -> list[WorkOrder]:
         """V-SEQ-04: no terminales, no pausadas (bloqueo MATERIALS/ACCESS abierto) y con due_at vencido."""
@@ -548,6 +579,91 @@ class SqlOverdue:
         return row is not None
 
 
+class SqlPreventive:
+    """CR-02: planes preventivos e inspecciones (E4-ADR-010/011)."""
+
+    def __init__(self, conn: Connection) -> None:
+        self.c = conn
+
+    def next_plan_id(self) -> str:
+        return _next_id(self.c, "preventive_plan_number_seq", "PM", "preventive_plan", "plan_id")
+
+    def next_inspection_id(self) -> str:
+        return _next_id(self.c, "inspection_number_seq", "INS", "inspection_record", "inspection_id")
+
+    @staticmethod
+    def _map(r) -> PreventivePlan:
+        return PreventivePlan(
+            plan_id=r["plan_id"], title=r["title"], location_id=r["location_id"], category=Category(r["category"]),
+            frequency_months=r["frequency_months"], starts_on=r["starts_on"], checklist=r["checklist"],
+            status=r["status"], row_version=r["row_version"], created_by=r["created_by"],
+            created_at=r["created_at"], suspended_reason=r["suspended_reason"], suspended_at=r["suspended_at"],
+        )
+
+    def add_plan(self, plan: PreventivePlan) -> None:
+        self.c.execute(text("""
+            INSERT INTO preventive_plan (plan_id, title, location_id, category, frequency_months, starts_on,
+                checklist, status, row_version, created_by, created_at, updated_at)
+            VALUES (:id, :title, :loc, :cat, :freq, :start, CAST(:checklist AS jsonb), :status, :ver, :by, :now, :now)
+        """), {"id": plan.plan_id, "title": plan.title, "loc": plan.location_id, "cat": plan.category.value,
+               "freq": plan.frequency_months, "start": plan.starts_on, "checklist": _json(plan.checklist),
+               "status": plan.status, "ver": plan.row_version, "by": plan.created_by, "now": plan.created_at})
+
+    def get_plan(self, plan_id: str, *, for_update: bool = False) -> PreventivePlan | None:
+        sql = "SELECT * FROM preventive_plan WHERE plan_id = :id" + (" FOR UPDATE" if for_update else "")
+        row = self.c.execute(text(sql), {"id": plan_id}).mappings().first()
+        return self._map(row) if row else None
+
+    def save_plan(self, plan: PreventivePlan, now: datetime) -> None:
+        self.c.execute(text("""
+            UPDATE preventive_plan SET title = :title, checklist = CAST(:checklist AS jsonb), status = :status,
+                suspended_reason = :reason, suspended_at = :at, row_version = :ver, updated_at = :now
+            WHERE plan_id = :id
+        """), {"title": plan.title, "checklist": _json(plan.checklist), "status": plan.status,
+               "reason": plan.suspended_reason, "at": plan.suspended_at, "ver": plan.row_version, "now": now,
+               "id": plan.plan_id})
+
+    def list_plans(self, status: str | None = None) -> list[PreventivePlan]:
+        sql, params = "SELECT * FROM preventive_plan", {}
+        if status:
+            sql += " WHERE status = :status"
+            params["status"] = status
+        return [self._map(r) for r in self.c.execute(text(sql + " ORDER BY plan_id"), params).mappings()]
+
+    def add_inspection(self, record: dict[str, Any]) -> None:
+        try:
+            with self.c.begin_nested():
+                self.c.execute(text("""
+                    INSERT INTO inspection_record (inspection_id, work_order_id, plan_id, inspector_id, result,
+                        answers, findings, recorded_at, correlation_id)
+                    VALUES (:inspection_id, :work_order_id, :plan_id, :inspector_id, :result,
+                        CAST(:answers AS jsonb), :findings, :recorded_at, :correlation_id)
+                """), {**record, "answers": _json(record["answers"])})
+        except IntegrityError as exc:
+            constraint = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+            if constraint == "uq_inspection_work_order":  # CR-02-BR-07
+                raise InvalidStateTransition("La orden ya tiene una inspección registrada; no se reemplaza.",
+                                             workOrderId=record["work_order_id"]) from None
+            raise
+
+    @staticmethod
+    def _inspection(r) -> dict[str, Any]:
+        return {"inspectionId": r["inspection_id"], "workOrderId": r["work_order_id"], "planId": r["plan_id"],
+                "inspectorId": r["inspector_id"], "result": r["result"], "answers": r["answers"],
+                "findings": r["findings"], "recordedAt": r["recorded_at"].isoformat(),
+                "correlationId": r["correlation_id"]}
+
+    def inspection_for(self, work_order_id: str) -> dict[str, Any] | None:
+        row = self.c.execute(text("SELECT * FROM inspection_record WHERE work_order_id = :id"),
+                             {"id": work_order_id}).mappings().first()
+        return self._inspection(row) if row else None
+
+    def get_inspection(self, inspection_id: str) -> dict[str, Any] | None:
+        row = self.c.execute(text("SELECT * FROM inspection_record WHERE inspection_id = :id"),
+                             {"id": inspection_id}).mappings().first()
+        return self._inspection(row) if row else None
+
+
 # --------------------------------------------------------------------------- Unit of Work
 
 
@@ -565,7 +681,7 @@ class SqlUnitOfWork:
         self.requests, self.work_orders, self.triage = SqlRequests(c), SqlWorkOrders(c), SqlTriage(c)
         self.work_log, self.audit, self.outbox = SqlWorkLog(c), SqlAudit(c), SqlOutbox(c)
         self.receipts, self.locations, self.access = SqlReceipts(c), SqlLocations(c), SqlAccess(c)
-        self.policies, self.overdue = SqlPolicies(c), SqlOverdue(c)
+        self.policies, self.overdue, self.preventive = SqlPolicies(c), SqlOverdue(c), SqlPreventive(c)
         return self
 
     def __exit__(self, *exc: object) -> None:

@@ -13,10 +13,12 @@ from sqlalchemy import Engine, text
 
 from backend.domain.enums import Category, Urgency
 from backend.domain.policies import SlaPolicy, parse_rules, rules_to_json
+from backend.domain.preventive import parse_checklist
 
 FIXTURES = Path(os.environ.get("FIXTURES_DIR", Path(__file__).resolve().parents[2] / "fixtures"))
 
 BUSINESS_TABLES = [
+    "inspection_record", "preventive_plan",
     "overdue_alert", "command_receipt", "outbox_event", "audit_event", "completion_confirmation",
     "observation", "material_usage", "block_event", "visit", "assignment", "work_order", "triage_record",
     "maintenance_request", "user_session",
@@ -42,7 +44,8 @@ def seed(engine: Engine, now: datetime) -> dict[str, int]:
     """Idempotente: datos de referencia por upsert; datos de demo solo si no existen."""
     directory = load_fixture("directory.json")
     data = load_fixture("seed.json")
-    counts = {"locations": 0, "roles": 0, "technicians": 0, "policies": 0, "requests": 0, "workOrders": 0}
+    counts = {"locations": 0, "roles": 0, "technicians": 0, "policies": 0, "requests": 0, "workOrders": 0,
+              "preventivePlans": 0}
     with engine.begin() as c:
         for s in directory["spaces"]:
             c.execute(text("""
@@ -79,7 +82,28 @@ def seed(engine: Engine, now: datetime) -> dict[str, int]:
                    "installed": now - timedelta(days=30) if p["installed"] else None})
             counts["policies"] += 1
         counts["requests"], counts["workOrders"] = _seed_demo(c, data, now)
+        counts["preventivePlans"] = _seed_plans(c, data, now)
     return counts
+
+
+def _seed_plans(c, data: dict[str, Any], now: datetime) -> int:
+    """CR-02: planes preventivos sintéticos. Solo el plan; sus órdenes se generan por la API o el worker."""
+    created = 0
+    for p in data.get("preventivePlans", []):
+        checklist = parse_checklist(p["checklist"])
+        row = c.execute(text("""
+            INSERT INTO preventive_plan (plan_id, title, location_id, category, frequency_months, starts_on,
+                checklist, status, row_version, created_by, created_at, updated_at)
+            VALUES (:id, :title, :loc, :cat, :freq, :start, CAST(:checklist AS jsonb), 'ACTIVE', 1, :by, :now, :now)
+            ON CONFLICT (plan_id) DO NOTHING RETURNING plan_id
+        """), {"id": p["id"], "title": p["title"], "loc": p["location"], "cat": p["category"],
+               "freq": p["frequencyMonths"], "start": p["startsOn"], "checklist": json.dumps(checklist),
+               "by": p["createdBy"], "now": now}).first()
+        if row:
+            created += 1
+            _audit(c, "PreventivePlan", p["id"], "SEEDED",
+                   {"status": "ACTIVE", "frequencyMonths": p["frequencyMonths"]}, now)
+    return created
 
 
 def _seed_demo(c, data: dict[str, Any], now: datetime) -> tuple[int, int]:
@@ -135,6 +159,8 @@ def reset(engine: Engine, now: datetime) -> dict[str, Any]:
         c.execute(text("ALTER SEQUENCE request_number_seq RESTART WITH 2041"))
         c.execute(text("ALTER SEQUENCE work_order_number_seq RESTART WITH 3001"))
         c.execute(text("ALTER SEQUENCE triage_number_seq RESTART WITH 9901"))
+        c.execute(text("ALTER SEQUENCE preventive_plan_number_seq RESTART WITH 501"))
+        c.execute(text("ALTER SEQUENCE inspection_number_seq RESTART WITH 7001"))
         c.execute(text("UPDATE policy_version SET installed_at = NULL WHERE policy_version <> 'POL-001'"))
     return {"reset": True, "seeded": seed(engine, now)}
 

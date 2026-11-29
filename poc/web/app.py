@@ -19,6 +19,7 @@ PAGES = {
     "mi_trabajo": ("views/mi_trabajo.py", "Mi trabajo", "🔧", {"TECHNICIAN"}),
     "confirmaciones": ("views/confirmaciones.py", "Confirmaciones", "✅", {"REQUESTER", "BUILDING_REP"}),
     "historial": ("views/historial.py", "Historial", "🕓", {"COORDINATOR", "SUPERVISOR", "DIRECTOR", "TECHNICIAN"}),
+    "preventivos": ("views/preventivos.py", "Planes preventivos", "🗓️", {"SUPERVISOR", "COORDINATOR", "DIRECTOR"}),
     "tablero": ("views/tablero.py", "Tablero", "📊", {"SUPERVISOR", "DIRECTOR", "OPERATIONS", "COORDINATOR"}),
 }
 

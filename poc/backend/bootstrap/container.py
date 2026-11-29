@@ -10,6 +10,7 @@ from backend.application.authorization import AuthorizationService
 from backend.application.commands import CommandRunner
 from backend.application.operations import OperationsService
 from backend.application.ports import Clock, FaultInjector, IdentityPort
+from backend.application.preventive import PreventiveMaintenanceService
 from backend.application.requests import LocationService, RequestService
 from backend.application.triage import TriageApplicationService
 from backend.application.work_orders import WorkOrderService
@@ -47,6 +48,7 @@ def build_container(
         triage=TriageApplicationService(uow_factory, runner, clock, authz, locations),
         work_orders=WorkOrderService(uow_factory, runner, clock, authz),
         operations=OperationsService(uow_factory, runner, clock, authz),
+        preventive=PreventiveMaintenanceService(uow_factory, runner, clock, authz, locations),
         demo=SqlDemoControl(engine, clock) if settings.demo_mode else None,
         cookie_secure=settings.cookie_secure,
     )

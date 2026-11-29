@@ -36,6 +36,19 @@ STATUS_LABEL = {
 }
 
 
+ORIGIN_LABEL = {"REACTIVE": "📨 Reactiva (solicitud)", "PREVENTIVE": "🗓️ Preventiva (plan)",
+                "CORRECTIVE": "🛠️ Correctiva (inspección)"}
+
+
+def origin(order: dict[str, Any]) -> str:
+    """CR-02: de dónde nació la orden, con su vínculo (solicitud, plan y período, o inspección)."""
+    o = order.get("origin", "REACTIVE")
+    link = {"REACTIVE": f"solicitud {order.get('requestId')}",
+            "PREVENTIVE": f"plan {order.get('planId')} · período {order.get('periodKey')}",
+            "CORRECTIVE": f"inspección {order.get('sourceInspectionId')}"}.get(o, "")
+    return f"{ORIGIN_LABEL.get(o, o)} · {link}"
+
+
 def label(status: str | None) -> str:
     return STATUS_LABEL.get(status or "", status or "—")
 

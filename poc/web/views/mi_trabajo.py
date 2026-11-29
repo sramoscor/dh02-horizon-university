@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from web.ui import footer, label, refresh_button, show_result
+from web.ui import footer, label, origin, refresh_button, show_result
 
 api = st.session_state.get("api")
 st.title("🔧 Mi trabajo")
@@ -23,8 +23,36 @@ for o in mine.body:
     wo = detail.body
     with st.container(border=True):
         st.markdown(f"### {wid} · {wo['location']['displayName']} · {label(wo['status'])}")
-        st.caption(f"{wo['category']} · urgencia {wo['urgency']} · vence {wo['dueAt'][:16]} UTC · "
+        st.caption(f"{origin(wo)} · {wo['category']} · urgencia {wo['urgency']} · vence {wo['dueAt'][:16]} UTC · "
                    f"SLA {label(wo['slaState'])} · {wo['etag']}")
+        inspection = (wo.get("lineage") or {}).get("inspection")
+        if wo.get("origin") == "PREVENTIVE" and inspection:
+            st.success(f"Inspección {inspection['inspectionId']}: {inspection['result']}"
+                       + (f" · correctiva {wo['lineage']['correctiveWorkOrderId']}"
+                          if wo["lineage"].get("correctiveWorkOrderId") else ""))
+        elif wo.get("origin") == "PREVENTIVE" and wo["status"] == "IN_PROGRESS":
+            # CR-02-BR-03: la lista se responde completa; un defecto exige nota y hallazgos (lo valida C-API).
+            with st.form(f"insp-{wid}"):
+                st.markdown("**Inspección (lista de chequeo)**")
+                answers = []
+                for item in wo["checklist"]:
+                    c1, c2 = st.columns([2, 3])
+                    ans = c1.radio(item["text"], ["OK", "DEFECT", "NOT_APPLICABLE"], horizontal=True,
+                                   key=f"a-{wid}-{item['itemId']}",
+                                   format_func={"OK": "Bien", "DEFECT": "Defecto", "NOT_APPLICABLE": "N/A"}.get)
+                    note = c2.text_input("Nota (obligatoria si hay defecto)", key=f"n-{wid}-{item['itemId']}")
+                    answers.append({"itemId": item["itemId"], "answer": ans, "note": note or None})
+                findings = st.text_area("Hallazgos (obligatorios si hay defectos)", key=f"f-{wid}")
+                urgency = st.selectbox("Urgencia propuesta del correctivo", ["MEDIUM", "LOW", "HIGH", "CRITICAL"],
+                                       key=f"u-{wid}")
+                if st.form_submit_button("Registrar inspección"):
+                    r = api.command(f"/work-orders/{wid}/inspections", {"answers": answers, "findings": findings,
+                                                                        "correctiveUrgency": urgency},
+                                    etag=wo["etag"])
+                    if show_result(r):
+                        cw = r.body.get("correctiveWorkOrder")
+                        st.success(f"Inspección {r.body['inspectionId']}: {r.body['result']}"
+                                   + (f" · se creó la orden correctiva {cw['workOrderId']}" if cw else ""))
         cols = st.columns(4)
         if wo["status"] == "ASSIGNED" and cols[0].button("Iniciar", key=f"start-{wid}"):
             show_result(api.command(f"/work-orders/{wid}/start", etag=wo["etag"]), "Iniciada.") and st.rerun()

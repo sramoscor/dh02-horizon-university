@@ -16,6 +16,7 @@ from backend.http.deps import (
     csrf_protected,
     current_principal,
     current_session,
+    plan_version,
     request_version,
     services,
     work_order_version,
@@ -214,6 +215,57 @@ def admin_close(work_order_id: str, body: dict | None = Body(default=None),
 def cancel(work_order_id: str, body: dict | None = Body(default=None),
            ctx: CommandContext = Depends(work_order_version), svc: Services = Depends(services)):
     return respond(svc.work_orders.cancel(ctx, work_order_id, (body or {}).get("reason")))
+
+
+@router.post("/work-orders/{work_order_id}/inspections")
+def inspection(work_order_id: str, body: dict = Body(...), ctx: CommandContext = Depends(work_order_version),
+               svc: Services = Depends(services)):
+    """CR-02-BR-03/04: lista de chequeo + hallazgos; si falla, crea la orden correctiva vinculada."""
+    return respond(svc.preventive.record_inspection(ctx, work_order_id, body))
+
+
+# --------------------------------------------------------------------------- planes preventivos (CR-02)
+
+
+@router.get("/preventive-plans")
+def list_plans(p: Principal = Depends(current_principal), svc: Services = Depends(services)):
+    return ok(svc.preventive.list_plans(p))
+
+
+@router.post("/preventive-plans")
+def create_plan(body: dict = Body(...), ctx: CommandContext = Depends(command_context),
+                svc: Services = Depends(services)):
+    return respond(svc.preventive.create_plan(ctx, body))
+
+
+@router.get("/preventive-plans/{plan_id}")
+def get_plan(plan_id: str, p: Principal = Depends(current_principal), svc: Services = Depends(services)):
+    body = svc.preventive.get_plan(p, plan_id)
+    return JSONResponse(body, headers={**NO_STORE, "ETag": body["etag"]})
+
+
+@router.post("/preventive-plans/{plan_id}/revisions")
+def update_plan(plan_id: str, body: dict = Body(...), ctx: CommandContext = Depends(plan_version),
+                svc: Services = Depends(services)):
+    return respond(svc.preventive.update_plan(ctx, plan_id, body))
+
+
+@router.post("/preventive-plans/{plan_id}/suspensions")
+def suspend_plan(plan_id: str, body: dict | None = Body(default=None), ctx: CommandContext = Depends(plan_version),
+                 svc: Services = Depends(services)):
+    return respond(svc.preventive.suspend(ctx, plan_id, (body or {}).get("reason")))
+
+
+@router.post("/preventive-plans/{plan_id}/resumptions")
+def resume_plan(plan_id: str, ctx: CommandContext = Depends(plan_version), svc: Services = Depends(services)):
+    return respond(svc.preventive.resume(ctx, plan_id))
+
+
+@router.post("/preventive-plans/{plan_id}/generations")
+def generate(plan_id: str, body: dict | None = Body(default=None), ctx: CommandContext = Depends(command_context),
+             svc: Services = Depends(services)):
+    """CR-02-BR-02: 201 si creó la orden del período; 200 con la existente si ya estaba (sin duplicar)."""
+    return respond(svc.preventive.generate(ctx, plan_id, (body or {}).get("periodKey")))
 
 
 @router.get("/technicians/workload")

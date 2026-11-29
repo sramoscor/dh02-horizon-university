@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from web.ui import footer, label, refresh_button, show_result
+from web.ui import footer, label, origin, refresh_button, show_result
 
 api = st.session_state.get("api")
 st.title("✅ Confirmaciones")
@@ -18,7 +18,7 @@ for o in pending.body:
     wid = o["workOrderId"]
     with st.container(border=True):
         st.markdown(f"**{wid}** · {o['locationName']} · {o['category']} · {label(o['status'])}")
-        st.caption(f"Solicitud {o['requestId']} · técnico {o['assigneeId'] or '—'} · {o['etag']}")
+        st.caption(f"{origin(o)} · técnico {o['assigneeId'] or '—'} · {o['etag']}")
         reason = st.text_input("Motivo (obligatorio para reabrir)", key=f"r-{wid}")
         a, b = st.columns(2)
         if a.button("Confirmar resultado", key=f"ok-{wid}"):

@@ -112,3 +112,34 @@ class ConfirmationOutcome(StrEnum):
     CONFIRMED = "CONFIRMED"
     REJECTED_REOPEN = "REJECTED_REOPEN"
     ADMIN_CLOSED = "ADMIN_CLOSED"
+
+
+# ----------------------------------------------------------------------------- CR-02 (Evaluación 4)
+
+
+class WorkOrderOrigin(StrEnum):
+    """Origen de una orden (E4-ADR-010). Los reportes reactivos siguen; los planes añaden otros orígenes."""
+
+    REACTIVE = "REACTIVE"  # nace de una solicitud triageada (E2-ADR-001, sin cambios)
+    PREVENTIVE = "PREVENTIVE"  # nace de un plan preventivo para un período (CR-02-BR-01/02)
+    CORRECTIVE = "CORRECTIVE"  # nace de una inspección fallida (CR-02-BR-04)
+
+
+class PlanStatus(StrEnum):
+    ACTIVE = "ACTIVE"
+    SUSPENDED = "SUSPENDED"
+
+
+class ChecklistAnswer(StrEnum):
+    OK = "OK"
+    DEFECT = "DEFECT"
+    NOT_APPLICABLE = "NOT_APPLICABLE"
+
+
+class InspectionResult(StrEnum):
+    PASSED = "PASSED"
+    FAILED = "FAILED"
+
+
+# CR-02 supuesto SUP-04: frecuencias admitidas en meses (mensual, trimestral, semestral, anual).
+PLAN_FREQUENCIES: frozenset[int] = frozenset({1, 3, 6, 12})
