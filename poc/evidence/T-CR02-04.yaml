@@ -1,0 +1,66 @@
+test_id: T-CR02-04
+status: PASSED
+source_commit: 29291d6793d83b16e314eda74014e11cea723fea
+source_tree_dirty: 'false'
+code_refs:
+- poc/backend/application/preventive.py:PreventiveMaintenanceService.suspend
+- poc/backend/application/preventive.py:PreventiveMaintenanceService.resume
+- poc/backend/application/preventive.py:PreventiveMaintenanceService.update_plan
+- poc/backend/domain/preventive.py
+- poc/backend/domain/transitions.py:PLAN_TRANSITIONS
+executed_at: '2026-11-29T05:04:21+00:00'
+executor: make evidence (pytest en el contenedor 'test')
+environment:
+  os: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 (contenedor Docker 'test')
+  runtime: Python 3.13.17
+  database: PostgreSQL 17.10 (Debian 17.10-1.pgdg12+1)
+  migration: alembic head 0001
+fixture:
+  version: fixtures/seed.json + fixtures/directory.json
+  reset_procedure: seeding.reset() antes de cada prueba (TRUNCATE + seed)
+execution:
+  command: make evidence → python -m tests.evidence_runner → pytest -v -rA --tb=short -p no:cacheprovider
+  pytest_nodes:
+  - node: tests/integration/test_preventive.py::test_suspend_and_modify_plan_keep_previous_orders
+    outcome: passed
+    duration_s: 0.279
+  - node: tests/unit/test_preventive_rules.py::test_plan_transitions_and_suspension_blocks_generation
+    outcome: passed
+    duration_s: 0.0
+  raw_output: 'tests/integration/test_preventive.py::test_suspend_and_modify_plan_keep_previous_orders PASSED [
+    13%]
+
+    tests/unit/test_preventive_rules.py::test_plan_transitions_and_suspension_blocks_generation PASSED [ 44%]
+
+    PASSED tests/integration/test_preventive.py::test_suspend_and_modify_plan_keep_previous_orders
+
+    PASSED tests/unit/test_preventive_rules.py::test_plan_transitions_and_suspension_blocks_generation'
+  raw_log: evidence/raw/pytest-20261129T050107Z.log
+assertions:
+  expected: Suspender exige motivo y fecha, bloquea nuevas órdenes y conserva las anteriores
+  observed:
+    test_suspend_and_modify_plan_keep_previous_orders:
+      outcome: passed
+      suspension:
+        sin_motivo: 422
+        coordinador: 403
+        generar_suspendido: 409
+        worker_respeta_suspension: true
+        orden_anterior: CREATED
+        reanudar: 200
+        cambiar_frecuencia: 422
+        lista_nueva_solo_en_orden_nueva: true
+        historial:
+        - SEEDED
+        - PLAN_PERIOD_GENERATED
+        - PLAN_SUSPENDED
+        - PLAN_RESUMED
+        - PLAN_UPDATED
+        - PLAN_PERIOD_GENERATED
+    test_plan_transitions_and_suspension_blocks_generation:
+      outcome: passed
+limitations: []
+related:
+  rules:
+  - CR-02-BR-05
+  - CR-02-BR-06

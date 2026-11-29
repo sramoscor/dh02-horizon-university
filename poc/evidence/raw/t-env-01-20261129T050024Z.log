@@ -1,0 +1,261 @@
+== T-ENV-01 20261129T050024Z · commit 29291d6793d83b16e314eda74014e11cea723fea · cambios sin confirmar: false
+== docker: Docker version 28.5.2, build ecc6942 · Docker Compose version v2.40.3-desktop.1
+== 1. make clean (borra contenedores y volúmenes)
+ Container dh02-worker-1  Stopping
+ Container dh02-web-1  Stopping
+ Container dh02-web-1  Stopped
+ Container dh02-web-1  Removing
+ Container dh02-web-1  Removed
+ Container dh02-api-1  Stopping
+ Container dh02-worker-1  Stopped
+ Container dh02-worker-1  Removing
+ Container dh02-worker-1  Removed
+ Container dh02-api-1  Stopped
+ Container dh02-api-1  Removing
+ Container dh02-api-1  Removed
+ Container dh02-mocks-1  Stopping
+ Container dh02-migrate-1  Stopping
+ Container dh02-migrate-1  Stopped
+ Container dh02-migrate-1  Removing
+ Container dh02-migrate-1  Removed
+ Container dh02-db-1  Stopping
+ Container dh02-mocks-1  Stopped
+ Container dh02-mocks-1  Removing
+ Container dh02-mocks-1  Removed
+ Container dh02-db-1  Stopped
+ Container dh02-db-1  Removing
+ Container dh02-db-1  Removed
+ Network dh02_default  Removing
+ Volume dh02_dbdata  Removing
+ Volume dh02_dbdata  Removed
+ Network dh02_default  Removed
+== 2. make up (build + migraciones + seed + health checks)
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.71kB 0.0s done
+#1 DONE 0.0s
+
+#2 [migrate internal] load build definition from Dockerfile
+#2 transferring dockerfile: 570B done
+#2 DONE 0.0s
+
+#3 [web internal] load build definition from Dockerfile
+#3 transferring dockerfile: 645B done
+#3 DONE 0.0s
+
+#4 [web internal] load metadata for docker.io/library/python:3.13.17-slim-bookworm
+#4 DONE 0.5s
+
+#5 [migrate internal] load .dockerignore
+#5 transferring context: 133B done
+#5 DONE 0.0s
+
+#6 [web internal] load .dockerignore
+#6 transferring context: 2B done
+#6 DONE 0.1s
+
+#7 [web internal] load build context
+#7 DONE 0.0s
+
+#8 [worker 1/6] FROM docker.io/library/python:3.13.17-slim-bookworm@sha256:e32be0e55814a08977501ca863271d9bd02443710db8f2afaf8372e2c4508530
+#8 resolve docker.io/library/python:3.13.17-slim-bookworm@sha256:e32be0e55814a08977501ca863271d9bd02443710db8f2afaf8372e2c4508530 0.0s done
+#8 DONE 0.1s
+
+#9 [mocks internal] load build context
+#9 transferring context: 151.89kB 0.0s done
+#9 DONE 0.1s
+
+#7 [web internal] load build context
+#7 transferring context: 612B done
+#7 DONE 0.0s
+
+#10 [web 4/6] RUN pip install --no-cache-dir -r requirements.txt -c constraints.txt
+#10 CACHED
+
+#11 [web 5/6] COPY . ./web/
+#11 CACHED
+
+#12 [web 3/6] COPY requirements.txt constraints.txt ./
+#12 CACHED
+
+#13 [web 6/6] RUN useradd --create-home --uid 1000 app && chown -R app /app
+#13 CACHED
+
+#14 [mocks 3/6] COPY requirements.txt constraints.txt ./
+#14 CACHED
+
+#15 [mocks 2/6] WORKDIR /app
+#15 CACHED
+
+#16 [mocks 4/6] RUN pip install --no-cache-dir -r requirements.txt -c constraints.txt
+#16 CACHED
+
+#17 [web] exporting to image
+#17 exporting layers done
+#17 exporting manifest sha256:7eb00672c81753ab1e326de08fb50014f0d7f4281e32346c50a664c1427c85b1 done
+#17 exporting config sha256:da1a01a8a7a1606ddb5942cc50b506f2ad4723b5c46363bc86e025a821cd9628 0.0s done
+#17 exporting attestation manifest sha256:61e3cc8ce898168be2ee6411e97703bd5eceb627c0e6a78f1a4155843736e184
+#17 ...
+
+#18 [api 5/6] COPY . .
+#18 DONE 0.1s
+
+#17 [web] exporting to image
+#17 exporting attestation manifest sha256:61e3cc8ce898168be2ee6411e97703bd5eceb627c0e6a78f1a4155843736e184 0.1s done
+#17 exporting manifest list sha256:0a2089258b632a93b1323481face6d8ee03ee73382ee7893e2b1d430dd21438f 0.0s done
+#17 naming to docker.io/library/dh02-web:local
+#17 naming to docker.io/library/dh02-web:local done
+#17 unpacking to docker.io/library/dh02-web:local 0.0s done
+#17 DONE 0.2s
+
+#19 [migrate 6/6] RUN useradd --create-home --uid 1000 app && chown -R app /app
+#19 ...
+
+#20 [web] resolving provenance for metadata file
+#20 DONE 0.0s
+
+#19 [migrate 6/6] RUN useradd --create-home --uid 1000 app && chown -R app /app
+#19 DONE 1.3s
+
+#21 [mocks] exporting to image
+#21 exporting layers 0.3s done
+#21 exporting manifest sha256:fbc6f04ed46b951aa9cd4fd540c01a1e442e2698d6eb8a688d510ca7cb83a93a 0.1s done
+#21 exporting config sha256:d0f045bd9d99af0b89b1fed73cd5a4f6b2c8ab768e965ed6473c736e135ffea2
+#21 exporting config sha256:d0f045bd9d99af0b89b1fed73cd5a4f6b2c8ab768e965ed6473c736e135ffea2 0.1s done
+#21 exporting attestation manifest sha256:9f81256c4603e1537a27860014eae7d94ff6cfed57e93a3a614de900d47c1d63
+#21 exporting attestation manifest sha256:9f81256c4603e1537a27860014eae7d94ff6cfed57e93a3a614de900d47c1d63 0.2s done
+#21 exporting manifest list sha256:cf482a4fcb1caeeeb35b84f61c2c63b7fe3dff73f957596d3e382bc0b22ebcab
+#21 exporting manifest list sha256:cf482a4fcb1caeeeb35b84f61c2c63b7fe3dff73f957596d3e382bc0b22ebcab 0.1s done
+#21 naming to docker.io/library/dh02-backend:local 0.0s done
+#21 unpacking to docker.io/library/dh02-backend:local
+#21 unpacking to docker.io/library/dh02-backend:local 0.2s done
+#21 DONE 1.1s
+
+#22 [api] exporting to image
+#22 exporting layers 0.3s done
+#22 exporting manifest sha256:10a07f909324db0f5c1c36ca24c3940b5d853fb582ea63f7af277af3d488dd41 0.1s done
+#22 exporting config sha256:a0685623cfccb76a2cf3dfc8416373afec67f729bd0ca35bae658c105156b637 0.1s done
+#22 exporting attestation manifest sha256:f5731fd34cfa7e5cc69801f4974b31aabc41febff55ac9f4562e915ed1d5abb6 0.2s done
+#22 exporting manifest list sha256:3b07e83f3a9468be74dfb4ef746e2350f983d8923afff30524d8592e50690777 0.1s done
+#22 naming to docker.io/library/dh02-backend:local 0.0s done
+#22 unpacking to docker.io/library/dh02-backend:local 0.2s done
+#22 DONE 1.1s
+
+#23 [worker] exporting to image
+#23 exporting layers 0.3s done
+#23 exporting manifest sha256:47f19857378421043d2bb314a77be50d7686d128be8b5fcf6472aad1ddb69885 0.1s done
+#23 exporting config sha256:578dbc4c1e532b49b8f3c06dbcb4f18a4d6e4d4ddb5ad2796e73d64f9b6fc6f3 0.1s done
+#23 exporting attestation manifest sha256:31101b671e7ba83fbf3e50b9d11793854516d39c6f62851c057135f13b3e9cd5 0.2s done
+#23 exporting manifest list sha256:aede11c095425af00f61d65a99d5437cbc8b84c979c9a92225702eb69b7c7bc3 0.1s done
+#23 naming to docker.io/library/dh02-backend:local 0.0s done
+#23 unpacking to docker.io/library/dh02-backend:local 0.2s done
+#23 DONE 1.2s
+
+#24 [migrate] exporting to image
+#24 exporting layers 0.3s done
+#24 exporting manifest sha256:5a19e8acd1f49f646eb14915ac8870528787185818ff1901c0f5b8bafe56472a 0.1s done
+#24 exporting config sha256:dbf7977ff608db1c1ac549f5899161bcaf0c7b6fb0b4d0ebb888dc5e8b146449 0.1s done
+#24 exporting attestation manifest sha256:427eca7d6324847a5592be926589285f7df45622b7d3c4a2c7687597630ca254 0.2s done
+#24 exporting manifest list sha256:becd170a65af9a3e86659044d26e666b2e3154fbaea7ad7b563c76de4ea505c8 0.1s done
+#24 naming to docker.io/library/dh02-backend:local 0.0s done
+#24 unpacking to docker.io/library/dh02-backend:local 0.2s done
+#24 DONE 1.3s
+
+#25 [api] resolving provenance for metadata file
+#25 DONE 0.1s
+
+#26 [mocks] resolving provenance for metadata file
+#26 DONE 0.3s
+
+#27 [worker] resolving provenance for metadata file
+#27 DONE 0.1s
+
+#28 [migrate] resolving provenance for metadata file
+#28 DONE 0.0s
+ dh02-web:local  Built
+ dh02-backend:local  Built
+ dh02-backend:local  Built
+ dh02-backend:local  Built
+ dh02-backend:local  Built
+ Network dh02_default  Creating
+ Network dh02_default  Created
+ Volume dh02_dbdata  Creating
+ Volume dh02_dbdata  Created
+ Container dh02-mocks-1  Creating
+ Container dh02-db-1  Creating
+ Container dh02-db-1  Created
+ Container dh02-migrate-1  Creating
+ Container dh02-mocks-1  Created
+ Container dh02-migrate-1  Created
+ Container dh02-worker-1  Creating
+ Container dh02-api-1  Creating
+ Container dh02-api-1  Created
+ Container dh02-web-1  Creating
+ Container dh02-worker-1  Created
+ Container dh02-web-1  Created
+ Container dh02-mocks-1  Starting
+ Container dh02-db-1  Starting
+ Container dh02-mocks-1  Started
+ Container dh02-db-1  Started
+ Container dh02-db-1  Waiting
+ Container dh02-db-1  Healthy
+ Container dh02-migrate-1  Starting
+ Container dh02-migrate-1  Started
+ Container dh02-mocks-1  Waiting
+ Container dh02-migrate-1  Waiting
+ Container dh02-migrate-1  Waiting
+ Container dh02-mocks-1  Waiting
+ Container dh02-mocks-1  Healthy
+ Container dh02-mocks-1  Healthy
+ Container dh02-migrate-1  Exited
+ Container dh02-migrate-1  Exited
+ Container dh02-worker-1  Starting
+ Container dh02-api-1  Starting
+ Container dh02-api-1  Started
+ Container dh02-api-1  Waiting
+ Container dh02-worker-1  Started
+ Container dh02-api-1  Healthy
+ Container dh02-web-1  Starting
+ Container dh02-web-1  Started
+ Container dh02-mocks-1  Waiting
+ Container dh02-migrate-1  Waiting
+ Container dh02-api-1  Waiting
+ Container dh02-worker-1  Waiting
+ Container dh02-web-1  Waiting
+ Container dh02-db-1  Waiting
+ Container dh02-db-1  Healthy
+ Container dh02-api-1  Healthy
+ Container dh02-migrate-1  Exited
+ Container dh02-mocks-1  Healthy
+ Container dh02-worker-1  Healthy
+ Container dh02-web-1  Healthy
+
+real	0m25.622s
+user	0m0.030s
+sys	0m0.046s
+== 3. estado de los servicios
+NAME            IMAGE                     COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+dh02-api-1      dh02-backend:local        "uvicorn backend.boo…"   api       20 seconds ago   Up 10 seconds (healthy)   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+dh02-db-1       postgres:17.10-bookworm   "docker-entrypoint.s…"   db        21 seconds ago   Up 19 seconds (healthy)   5432/tcp
+dh02-mocks-1    dh02-backend:local        "uvicorn mocks.app:a…"   mocks     21 seconds ago   Up 19 seconds (healthy)   0.0.0.0:8090->8090/tcp, [::]:8090->8090/tcp
+dh02-web-1      dh02-web:local            "streamlit run web/a…"   web       20 seconds ago   Up 6 seconds (healthy)    0.0.0.0:8501->8501/tcp, [::]:8501->8501/tcp
+dh02-worker-1   dh02-backend:local        "python -m backend.b…"   worker    20 seconds ago   Up 10 seconds (healthy)   8000/tcp
+== 4. seed idempotente
+ Container dh02-db-1  Running
+{'locations': 6, 'roles': 13, 'technicians': 2, 'policies': 2, 'requests': 0, 'workOrders': 0, 'preventivePlans': 0}
+== 5. humo extremo a extremo
+ Container dh02-db-1  Running
+ Container dh02-mocks-1  Recreate
+ Container dh02-mocks-1  Recreated
+ Container dh02-mocks-1  Starting
+ Container dh02-mocks-1  Started
+[OK] C-API /health 
+[OK] C-WEB /_stcore/health 
+[OK] proyección del directorio sembrada 6
+[OK] crear borrador SR-2041
+[OK] enviar 
+[OK] tomar para triaje 
+[OK] triaje aprueba y asigna WO-3001
+[OK] C-WORKER entrega el outbox a X-NOTIFY {'DELIVERED'}
+[OK] demo-reset 
+HUMO T-ENV-01: OK
+== resultado del arranque desde cero: PASSED

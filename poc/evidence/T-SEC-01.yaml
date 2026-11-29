@@ -1,15 +1,15 @@
 test_id: T-SEC-01
 status: PASSED
-source_commit: 466210e3775f5932a1bdc9f315c50d9e26de854a
+source_commit: 29291d6793d83b16e314eda74014e11cea723fea
 source_tree_dirty: 'false'
 code_refs:
 - poc/backend/application/authorization.py:AuthorizationService
 - poc/backend/domain/transitions.py:plan_transition
 - poc/backend/http/deps.py
-executed_at: '2026-11-07T23:29:46+00:00'
+executed_at: '2026-11-29T05:04:21+00:00'
 executor: make evidence (pytest en el contenedor 'test')
 environment:
-  os: Linux 7.0.0-42-generic x86_64 (contenedor Docker 'test')
+  os: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 (contenedor Docker 'test')
   runtime: Python 3.13.17
   database: PostgreSQL 17.10 (Debian 17.10-1.pgdg12+1)
   migration: alembic head 0001
@@ -21,11 +21,11 @@ execution:
   pytest_nodes:
   - node: tests/integration/test_security.py::test_authorization_matrix
     outcome: passed
-    duration_s: 0.413
-  raw_output: 'tests/integration/test_security.py::test_authorization_matrix PASSED     [ 11%]
+    duration_s: 0.419
+  raw_output: 'tests/integration/test_security.py::test_authorization_matrix PASSED     [ 15%]
 
     PASSED tests/integration/test_security.py::test_authorization_matrix'
-  raw_log: evidence/raw/pytest-20261107T232645Z.log
+  raw_log: evidence/raw/pytest-20261129T050107Z.log
 assertions:
   expected: Solo acciones autorizadas; sin fuga de campos; 0 escrituras en los casos negativos; la matriz incluye
     controles positivos

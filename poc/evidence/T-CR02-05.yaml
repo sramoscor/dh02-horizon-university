@@ -1,0 +1,62 @@
+test_id: T-CR02-05
+status: PASSED
+source_commit: 29291d6793d83b16e314eda74014e11cea723fea
+source_tree_dirty: 'false'
+code_refs:
+- poc/backend/application/authorization.py:plan_relations
+- poc/backend/application/authorization.py:work_order_relations
+- poc/backend/domain/transitions.py:CONFIRMERS
+executed_at: '2026-11-29T05:04:21+00:00'
+executor: make evidence (pytest en el contenedor 'test')
+environment:
+  os: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 (contenedor Docker 'test')
+  runtime: Python 3.13.17
+  database: PostgreSQL 17.10 (Debian 17.10-1.pgdg12+1)
+  migration: alembic head 0001
+fixture:
+  version: fixtures/seed.json + fixtures/directory.json
+  reset_procedure: seeding.reset() antes de cada prueba (TRUNCATE + seed)
+execution:
+  command: make evidence → python -m tests.evidence_runner → pytest -v -rA --tb=short -p no:cacheprovider
+  pytest_nodes:
+  - node: tests/integration/test_preventive.py::test_plan_permissions_by_role_and_scope
+    outcome: passed
+    duration_s: 0.371
+  - node: tests/unit/test_preventive_rules.py::test_plan_supervisor_can_confirm_but_assignee_never_appears_as_confirmer
+    outcome: passed
+    duration_s: 0.0
+  raw_output: 'tests/integration/test_preventive.py::test_plan_permissions_by_role_and_scope PASSED [ 14%]
+
+    tests/unit/test_preventive_rules.py::test_plan_supervisor_can_confirm_but_assignee_never_appears_as_confirmer
+    PASSED [ 44%]
+
+    PASSED tests/integration/test_preventive.py::test_plan_permissions_by_role_and_scope
+
+    PASSED tests/unit/test_preventive_rules.py::test_plan_supervisor_can_confirm_but_assignee_never_appears_as_confirmer'
+  raw_log: evidence/raw/pytest-20261129T050107Z.log
+assertions:
+  expected: 'Planes: supervisor define, coordinador genera en su alcance, el resto no'
+  observed:
+    test_plan_permissions_by_role_and_scope:
+      outcome: passed
+      matriz:
+        tecnico_crea_plan: 403
+        coordinador_crea_plan: 403
+        coord_norte_genera_plan_sur: 403
+        coord_sur_genera_plan_sur: 201
+        solicitante_lee_plan: 403
+        solicitante_lista_planes: 0
+        director_lista_planes: 3
+        coord_norte_lista_planes:
+        - PM-501
+        - PM-502
+        rol_inactivo_genera: 403
+        tecnico_confirma_su_preventiva: 403
+        representante_confirma_preventiva: 200
+    test_plan_supervisor_can_confirm_but_assignee_never_appears_as_confirmer:
+      outcome: passed
+limitations: []
+related:
+  decisions:
+  - E2-ADR-006
+  - E4-ADR-010

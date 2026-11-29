@@ -1,15 +1,15 @@
 test_id: T-API-01
 status: PASSED
-source_commit: 466210e3775f5932a1bdc9f315c50d9e26de854a
+source_commit: 29291d6793d83b16e314eda74014e11cea723fea
 source_tree_dirty: 'false'
 code_refs:
 - poc/backend/application/commands.py:CommandRunner
 - poc/backend/http/deps.py:versioned
 - poc/backend/domain/model.py:check_version
-executed_at: '2026-11-07T23:29:46+00:00'
+executed_at: '2026-11-29T05:04:21+00:00'
 executor: make evidence (pytest en el contenedor 'test')
 environment:
-  os: Linux 7.0.0-42-generic x86_64 (contenedor Docker 'test')
+  os: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 (contenedor Docker 'test')
   runtime: Python 3.13.17
   database: PostgreSQL 17.10 (Debian 17.10-1.pgdg12+1)
   migration: alembic head 0001
@@ -21,11 +21,11 @@ execution:
   pytest_nodes:
   - node: tests/integration/test_transactions_api.py::test_retry_after_lost_response_replays
     outcome: passed
-    duration_s: 0.078
-  raw_output: 'tests/integration/test_transactions_api.py::test_retry_after_lost_response_replays PASSED [ 19%]
+    duration_s: 0.079
+  raw_output: 'tests/integration/test_transactions_api.py::test_retry_after_lost_response_replays PASSED [ 22%]
 
     PASSED tests/integration/test_transactions_api.py::test_retry_after_lost_response_replays'
-  raw_log: evidence/raw/pytest-20261107T232645Z.log
+  raw_log: evidence/raw/pytest-20261129T050107Z.log
 assertions:
   expected: Reintentar un comando exitoso tras perder la respuesta reproduce el resultado; sin mutación adicional
   observed:

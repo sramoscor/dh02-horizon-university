@@ -1,6 +1,6 @@
 test_id: T-FUN-02
 status: NOT_EXECUTED
-source_commit: 466210e3775f5932a1bdc9f315c50d9e26de854a
+source_commit: 29291d6793d83b16e314eda74014e11cea723fea
 code_refs: null
 executed_at: null
 executor: null
@@ -11,5 +11,5 @@ assertions:
   expected: Bloquear/desbloquear con cada tipo; transiciones ilegales
   observed: null
 limitations:
-- Prueba diseñada en §10.3 pero no implementada en este incremento (diseñado, no implementado).
+- Prueba diseñada en §10.3 pero no implementada todavía (diseñado, no implementado).
 related: {}

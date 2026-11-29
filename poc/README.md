@@ -1,9 +1,15 @@
-# DH-02 · Prueba de concepto — Evaluación 3 («Arquitectura que ya funciona»)
+# DH-02 · Software — versión E4 (Evaluación 4: «El problema cambió»)
 
-Primer incremento ejecutable del Sistema de Gestión de Mantenimiento y Órdenes de Trabajo del Campus
-(Horizon University). Equipo: María Fernanda Romero · Sebastián Brito · Samuel Ramos.
+Sistema de Gestión de Mantenimiento y Órdenes de Trabajo del Campus (Horizon University).
+Equipo: María Fernanda Romero · Sebastián Brito · Samuel Ramos.
 
-**Caso de uso implementado (§10.1, Figura F19):** solicitud → triaje → orden → asignación → bloqueo →
+**Versión E4 = incremento de la Evaluación 3 + CR-02 (planes preventivos).** Un plan recurrente sobre una
+ubicación y una categoría genera **una** orden preventiva por período; el técnico registra la inspección con su
+lista de chequeo; si hay defectos, se crea en la misma transacción una **orden correctiva vinculada**. Los
+reportes reactivos de la E3 siguen igual. Cambio, impacto, decisiones y evidencia:
+[`docs/evaluation-4/`](../docs/evaluation-4/README.md).
+
+**Flujo de la Evaluación 3 (§10.1, Figura F19), sin cambios:** solicitud → triaje → orden → asignación → bloqueo →
 finalización → confirmación → cierre, con auditoría y outbox sobre PostgreSQL real, más los tres ataques de la
 PoC: carrera de dos coordinadores, caída de notificaciones e intento no autorizado.
 
@@ -18,14 +24,17 @@ PoC: carrera de dos coordinadores, caída de notificaciones e intento no autoriz
 | Políticas versionadas (POL-001 vigente, POL-002 instalable) | Implementado en parte: T-POL-02 sin prueba |
 | Detección de atrasos, cierre administrativo automático a 7 días hábiles, escalamiento, reportes de recurrencia, reproceso de `DEAD_LETTER` | **Diseñado, no implementado** |
 | Proxy Nginx con TLS (V-DEP) | **Pendiente** (D-10) |
+| **CR-02:** planes preventivos, generación por período sin duplicar (API y worker), inspección inmutable, correctivo vinculado, suspensión con motivo | **Implementado** (E4) |
+| CR-02: avisos activos de preventivas vencidas | **Diseñado, no implementado** (se ven en la página, sin alerta) |
 
-Detalle por módulo: [`docs/evaluation-3/status-matrix.md`](../docs/evaluation-3/status-matrix.md). Diferencias
+Detalle CR-02: [`docs/evaluation-4/estado-y-limites.md`](../docs/evaluation-4/estado-y-limites.md). Detalle de
+la E3 por módulo: [`docs/evaluation-3/status-matrix.md`](../docs/evaluation-3/status-matrix.md). Diferencias
 con el diseño: [`docs/evaluation-3/divergences.md`](../docs/evaluation-3/divergences.md).
 
 ## Requisitos previos
 
 - Docker Engine con Compose v2 (`docker compose version`), con permiso para usar el socket (grupo `docker`).
-- GNU Make y Git.
+- Git. GNU Make es opcional: cada objetivo es un comando de `docker compose` (tabla «Sin Make» abajo).
 - Puertos libres: **8501** (C-WEB), **8000** (C-API), **8090** (simuladores).
 
 No hace falta Python ni Node en la máquina: todo corre en contenedores (`python:3.13.17-slim-bookworm`,
@@ -34,10 +43,20 @@ No hace falta Python ni Node en la máquina: todo corre en contenedores (`python
 ## Instalar e iniciar
 
 ```bash
-git clone https://github.com/sramoscor/dh02-horizon-university.git
-cd dh02-horizon-university/poc
+cd poc            # dentro del ZIP descomprimido o del clon del repositorio
 make up
 ```
+
+**Sin Make (por ejemplo Windows con Git Bash o PowerShell):**
+
+| Con Make | Equivalente |
+|---|---|
+| `make up` | `cp .env.example .env` (solo la primera vez) y `docker compose up -d --build --wait` |
+| `make demo-reset` | Panel de demostración → «Reiniciar demo», o `docker compose run --rm migrate python -m backend.bootstrap.cli demo-reset` |
+| `make test` | `docker compose --profile test run --rm test pytest` |
+| `make evidence` | `docker compose --profile test run --rm test python -m tests.evidence_runner` |
+| `make env-check` | `bash scripts/t_env_01.sh` (ya no necesita Make) |
+| `make clean` | `docker compose --profile test down -v --remove-orphans` |
 
 `make up` copia `.env.example` a `.env` si no existe, construye las imágenes, levanta `db`, aplica las
 migraciones de Alembic y siembra los datos (servicio `migrate`), y espera los health checks de `api`, `worker`,
@@ -76,7 +95,24 @@ En C-WEB, barra lateral **«Iniciar sesión como»**. Los roles no los envía el
 | `dir-01` | Director |
 | `coord-99` | Coordinador con **rol inactivo** (T-SEC-02) |
 
-## Recorrido de la demo
+## Recorrido del cambio CR-02 (Evaluación 4)
+
+Estado inicial (`make demo-reset`): planes **PM-501** (trimestral, HVAC, CIE-L-101), **PM-502** (mensual,
+PLUMBING, CIE-L-204) y **PM-503** (semestral, ELECTRICAL, ING-B-110, campus SUR), sin órdenes preventivas.
+
+1. `sup-01` → **Planes preventivos** → PM-501 → **Generar orden del período** → se crea `WO-3001`. Repetir →
+   «ya tenía su orden (WO-3001)»: la API responde 200 y no crea otra.
+2. `coord-03` → **Orden** → WO-3001 → **Asignar** (la política elige a `TECH-021` por especialidad HVAC → ELECTRICAL).
+3. `TECH-021` → **Mi trabajo** → **Iniciar**. **Marcar finalizada** sin inspección → 422. Responder la lista
+   con un **Defecto** (nota) y **Hallazgos** → «FAILED · se creó la orden correctiva WO-3002».
+4. `coord-03` → **Orden** → WO-3002: recuadro «plan → preventiva → inspección → correctiva». Se asigna como
+   cualquier orden. `TECH-021` completa WO-3001 y `sup-01` o `rep-CIE-01` la confirman en **Confirmaciones**.
+5. `sup-01` → PM-502 → **Suspender plan** (motivo obligatorio) → **Generar** → 409, sin orden nueva.
+
+El worker genera solo el período vigente de los planes activos cada `PREVENTIVE_GENERATION_SECONDS` (300 s;
+`0` lo apaga, útil para grabar el video). Guion completo: [`docs/evaluation-4/guion-video.md`](../docs/evaluation-4/guion-video.md).
+
+## Recorrido de la demo de la Evaluación 3
 
 Paso a paso en [`docs/evaluation-3/demo-runbook.md`](../docs/evaluation-3/demo-runbook.md). En resumen:
 `usr-017` crea y envía SR-2041 → `coord-03` la toma, ve el duplicado SR-2042 y aprueba con TECH-014 (WO-3001)
@@ -106,10 +142,14 @@ parámetros del diseño mantiene X-NOTIFY caído 2 minutos.
 | `tests/architecture` | Reglas de dependencias con control negativo (T-ARCH-01) |
 | `evidence/` | Registros §10.4, `SUMMARY.md` y salida cruda en `evidence/raw/` |
 
+Pruebas del cambio CR-02: `tests/unit/test_preventive_rules.py` y `tests/integration/test_preventive.py`
+(IDs T-CR02-01 a T-CR02-07). El resto de la suite es la regresión de la Evaluación 3.
+
 ## Parámetros del worker
 
 Por defecto, los valores del diseño (QS-02): sondeo 2 s, timeout 5 s, esperas 5/10/20/30 s, 12 intentos,
-lease 15 s (`.env.example`). Para tomas de video más cortas: `WORKER_BACKOFF_SECONDS=2,4,8,10` y `make up`.
+lease 15 s (`.env.example`). Generación preventiva: `PREVENTIVE_GENERATION_SECONDS=300` (la primera, 300 s
+después de arrancar). Para tomas de video más cortas: `WORKER_BACKOFF_SECONDS=2,4,8,10` y `make up`.
 T-INT-01 se ejecuta dos veces: una variante acelerada (caída de 20 s) y otra con los valores del diseño
 (caída de 120 s).
 
@@ -118,7 +158,7 @@ T-INT-01 se ejecuta dos veces: una variante acelerada (caída de 20 s) y otra co
 ```text
 poc/
 ├── backend/{domain,application,infrastructure,http,bootstrap}   C-API y C-WORKER (§5.4)
-├── migrations/            Alembic (índice único parcial, auditoría solo-anexado)
+├── migrations/            Alembic: 0001 (E3) y 0002 (CR-02: planes, inspecciones, origen de la orden)
 ├── mocks/                 X-ID, X-DIR, X-NOTIFY
 ├── web/                   C-WEB (Streamlit)
 ├── fixtures/              datos sintéticos compartidos por la semilla y los simuladores
@@ -128,7 +168,17 @@ poc/
 ├── docker-compose.yml · Dockerfile · Makefile · requirements.txt · constraints.txt
 ```
 
+## Adaptar los datos (migraciones)
+
+`make up` aplica `alembic upgrade head` en el servicio `migrate` antes de iniciar `api` y `worker`. La migración
+**0002** no reescribe filas: las órdenes de la E3 quedan con `origin = 'REACTIVE'` por defecto (T-CR02-06). Para
+volver a la estructura de la E3 en desarrollo: `docker compose run --rm migrate alembic downgrade 0001` (solo si
+no hay órdenes preventivas ni correctivas).
+
 ## Limitaciones conocidas
+
+- CR-02: los supuestos SUP-01 a SUP-12 no están confirmados por el cliente
+  ([`cambio-e-impacto.md`](../docs/evaluation-4/cambio-e-impacto/cambio-e-impacto.md)); no hay registro de activos.
 
 - Identidad, directorio y notificaciones son **simulados**: no prueban el comportamiento de proveedores reales.
 - No hay TLS ni proxy; la cookie de sesión se emite sin `Secure` en la demo (D-10).

@@ -1,0 +1,74 @@
+test_id: T-CR02-02
+status: PASSED
+source_commit: 29291d6793d83b16e314eda74014e11cea723fea
+source_tree_dirty: 'false'
+code_refs:
+- poc/backend/application/preventive.py:PreventiveMaintenanceService.record_inspection
+- poc/backend/application/preventive.py:PreventiveMaintenanceService._create_corrective
+- poc/backend/application/work_orders.py:WorkOrderService._lineage
+executed_at: '2026-11-29T05:04:21+00:00'
+executor: make evidence (pytest en el contenedor 'test')
+environment:
+  os: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 (contenedor Docker 'test')
+  runtime: Python 3.13.17
+  database: PostgreSQL 17.10 (Debian 17.10-1.pgdg12+1)
+  migration: alembic head 0001
+fixture:
+  version: fixtures/seed.json + fixtures/directory.json
+  reset_procedure: seeding.reset() antes de cada prueba (TRUNCATE + seed)
+execution:
+  command: make evidence → python -m tests.evidence_runner → pytest -v -rA --tb=short -p no:cacheprovider
+  pytest_nodes:
+  - node: tests/integration/test_preventive.py::test_failed_inspection_creates_linked_corrective_order
+    outcome: passed
+    duration_s: 0.257
+  - node: tests/integration/test_preventive.py::test_inspection_and_corrective_are_atomic
+    outcome: passed
+    duration_s: 0.213
+  raw_output: 'tests/integration/test_preventive.py::test_failed_inspection_creates_linked_corrective_order PASSED
+    [ 11%]
+
+    tests/integration/test_preventive.py::test_inspection_and_corrective_are_atomic PASSED [ 12%]
+
+    PASSED tests/integration/test_preventive.py::test_failed_inspection_creates_linked_corrective_order
+
+    PASSED tests/integration/test_preventive.py::test_inspection_and_corrective_are_atomic'
+  raw_log: evidence/raw/pytest-20261129T050107Z.log
+assertions:
+  expected: Inspección fallida → orden correctiva CREATED vinculada; trazable en ambos sentidos | Un fallo antes
+    del commit no deja inspección ni correctivo a medias
+  observed:
+    test_failed_inspection_creates_linked_corrective_order:
+      outcome: passed
+      cadena:
+        plan: PM-501
+        preventiva: WO-3001
+        inspeccion: INS-7001
+        resultado: FAILED
+        correctiva: WO-3002
+        estado_correctiva: ASSIGNED
+        preventiva_final: CLOSED (confirmada por sup-01 como PLAN_SUPERVISOR)
+        historial:
+        - SEEDED
+        - WORK_ORDER_CREATED
+        - PLAN_PERIOD_GENERATED
+        - WORK_ORDER_ASSIGNMENT
+        - WORK_ORDER_START
+        - INSPECTION_RECORDED
+        - WORK_ORDER_CREATED
+        - WORK_ORDER_ASSIGNMENT
+        - WORK_ORDER_COMPLETE
+        - WORK_ORDER_CONFIRMED
+    test_inspection_and_corrective_are_atomic:
+      outcome: passed
+      atomicidad:
+        fallo_inyectado: after_corrective
+        filas_cambiadas: 0
+        inspeccion_aprobada_sin_correctivo: true
+limitations: []
+related:
+  rules:
+  - CR-02-BR-04
+  decisions:
+  - E4-ADR-012
+  - E2-ADR-007

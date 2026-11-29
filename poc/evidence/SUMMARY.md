@@ -1,11 +1,11 @@
-# Resumen de evidencia — DH-02 · Evaluación 3
+# Resumen de evidencia — DH-02 · Evaluación 4 (CR-02 + regresión de la Evaluación 3)
 
-- **Ejecutado:** 2026-11-07T23:29:46+00:00
-- **Commit:** `466210e3775f5932a1bdc9f315c50d9e26de854a` (árbol con cambios sin confirmar: false)
-- **Entorno:** Linux 7.0.0-42-generic x86_64 (contenedor Docker 'test') · Python 3.13.17 · PostgreSQL 17.10 (Debian 17.10-1.pgdg12+1)
+- **Ejecutado:** 2026-11-29T05:04:21+00:00
+- **Commit:** `29291d6793d83b16e314eda74014e11cea723fea` (árbol con cambios sin confirmar: false)
+- **Entorno:** Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 (contenedor Docker 'test') · Python 3.13.17 · PostgreSQL 17.10 (Debian 17.10-1.pgdg12+1)
 - **Comando:** `make evidence → python -m tests.evidence_runner → pytest -v -rA --tb=short -p no:cacheprovider`
-- **Salida cruda:** [`pytest-20261107T232645Z.log`](raw/pytest-20261107T232645Z.log) · código de salida de pytest: 0
-- **Totales:** 18 PASSED · 0 FAILED · 11 NOT_EXECUTED
+- **Salida cruda:** [`pytest-20261129T050107Z.log`](raw/pytest-20261129T050107Z.log) · código de salida de pytest: 0
+- **Totales:** 25 PASSED · 0 FAILED · 11 NOT_EXECUTED
 
 Un estado PASSED significa que todas las pruebas pytest vinculadas a ese ID se ejecutaron y pasaron en esta
 corrida. Los FAILED se conservan. NOT_EXECUTED indica que no hay prueba implementada o que se omitió.
@@ -41,3 +41,10 @@ corrida. Los FAILED se conservan. NOT_EXECUTED indica que no hay prueba implemen
 | T-ARCH-01 | P0 | Reglas de dependencias | **PASSED** | 5/5 pasaron | [T-ARCH-01.yaml](T-ARCH-01.yaml) |
 | T-ENV-01 | P0 | Arranque desde cero con datos semilla | **PASSED** | 1/1 pasaron | [T-ENV-01.yaml](T-ENV-01.yaml) |
 | T-REC-01 | P2 | Reiniciar API y worker conservando la BD | **NOT_EXECUTED** | — | [T-REC-01.yaml](T-REC-01.yaml) |
+| T-CR02-01 | CR | Plan + período generan una sola orden; regenerar (también en paralelo) no duplica | **PASSED** | 7/7 pasaron | [T-CR02-01.yaml](T-CR02-01.yaml) |
+| T-CR02-02 | CR | Inspección fallida → orden correctiva vinculada, en la misma transacción | **PASSED** | 2/2 pasaron | [T-CR02-02.yaml](T-CR02-02.yaml) |
+| T-CR02-03 | CR | No completar sin inspección; la inspección no se reemplaza | **PASSED** | 2/2 pasaron | [T-CR02-03.yaml](T-CR02-03.yaml) |
+| T-CR02-04 | CR | Suspender o modificar el plan conserva las órdenes anteriores | **PASSED** | 2/2 pasaron | [T-CR02-04.yaml](T-CR02-04.yaml) |
+| T-CR02-05 | CR | Permisos de planes por rol y alcance; el ejecutor no confirma | **PASSED** | 2/2 pasaron | [T-CR02-05.yaml](T-CR02-05.yaml) |
+| T-CR02-06 | CR | Migración 0001 → 0002 conserva los datos de la Evaluación 3 | **PASSED** | 1/1 pasaron | [T-CR02-06.yaml](T-CR02-06.yaml) |
+| T-CR02-07 | CR | Regresión: los reportes reactivos siguen junto a las preventivas | **PASSED** | 1/1 pasaron | [T-CR02-07.yaml](T-CR02-07.yaml) |

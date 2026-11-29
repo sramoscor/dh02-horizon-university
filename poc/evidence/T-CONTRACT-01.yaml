@@ -1,16 +1,16 @@
 test_id: T-CONTRACT-01
 status: PASSED
-source_commit: 466210e3775f5932a1bdc9f315c50d9e26de854a
+source_commit: 29291d6793d83b16e314eda74014e11cea723fea
 source_tree_dirty: 'false'
 code_refs:
 - poc/backend/infrastructure/adapters.py
 - poc/backend/application/delivery.py:DirectoryRefreshService
 - poc/backend/infrastructure/sql.py:SqlLocations.upsert
 - poc/mocks/app.py
-executed_at: '2026-11-07T23:29:46+00:00'
+executed_at: '2026-11-29T05:04:21+00:00'
 executor: make evidence (pytest en el contenedor 'test')
 environment:
-  os: Linux 7.0.0-42-generic x86_64 (contenedor Docker 'test')
+  os: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 (contenedor Docker 'test')
   runtime: Python 3.13.17
   database: PostgreSQL 17.10 (Debian 17.10-1.pgdg12+1)
   migration: alembic head 0001
@@ -22,25 +22,25 @@ execution:
   pytest_nodes:
   - node: tests/contract/test_adapters.py::test_identity_contract
     outcome: passed
-    duration_s: 0.122
+    duration_s: 0.068
   - node: tests/contract/test_adapters.py::test_directory_contract_and_projection_is_not_degraded
     outcome: passed
-    duration_s: 0.15
+    duration_s: 0.08
   - node: tests/contract/test_adapters.py::test_notification_contract
     outcome: passed
-    duration_s: 0.163
+    duration_s: 0.07
   raw_output: 'tests/contract/test_adapters.py::test_identity_contract PASSED           [  3%]
 
     tests/contract/test_adapters.py::test_directory_contract_and_projection_is_not_degraded PASSED [  4%]
 
-    tests/contract/test_adapters.py::test_notification_contract PASSED       [  5%]
+    tests/contract/test_adapters.py::test_notification_contract PASSED       [  4%]
 
     PASSED tests/contract/test_adapters.py::test_identity_contract
 
     PASSED tests/contract/test_adapters.py::test_directory_contract_and_projection_is_not_degraded
 
     PASSED tests/contract/test_adapters.py::test_notification_contract'
-  raw_log: evidence/raw/pytest-20261107T232645Z.log
+  raw_log: evidence/raw/pytest-20261129T050107Z.log
 assertions:
   expected: Datos inválidos rechazados o en cuarentena; sin degradar proyecciones
   observed:

@@ -1,0 +1,59 @@
+test_id: T-CR02-03
+status: PASSED
+source_commit: 29291d6793d83b16e314eda74014e11cea723fea
+source_tree_dirty: 'false'
+code_refs:
+- poc/backend/application/work_orders.py:WorkOrderService.complete
+- poc/backend/application/preventive.py:PreventiveMaintenanceService.record_inspection
+- poc/migrations/versions/0002_preventive_plans.py
+- poc/backend/domain/preventive.py
+- poc/backend/domain/transitions.py:PLAN_TRANSITIONS
+executed_at: '2026-11-29T05:04:21+00:00'
+executor: make evidence (pytest en el contenedor 'test')
+environment:
+  os: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 (contenedor Docker 'test')
+  runtime: Python 3.13.17
+  database: PostgreSQL 17.10 (Debian 17.10-1.pgdg12+1)
+  migration: alembic head 0001
+fixture:
+  version: fixtures/seed.json + fixtures/directory.json
+  reset_procedure: seeding.reset() antes de cada prueba (TRUNCATE + seed)
+execution:
+  command: make evidence → python -m tests.evidence_runner → pytest -v -rA --tb=short -p no:cacheprovider
+  pytest_nodes:
+  - node: tests/integration/test_preventive.py::test_preventive_order_needs_inspection_and_inspection_is_immutable
+    outcome: passed
+    duration_s: 0.238
+  - node: tests/unit/test_preventive_rules.py::test_inspection_result_is_computed_and_defects_need_notes_and_findings
+    outcome: passed
+    duration_s: 0.0
+  raw_output: 'tests/integration/test_preventive.py::test_preventive_order_needs_inspection_and_inspection_is_immutable
+    PASSED [ 13%]
+
+    tests/unit/test_preventive_rules.py::test_inspection_result_is_computed_and_defects_need_notes_and_findings
+    PASSED [ 43%]
+
+    PASSED tests/integration/test_preventive.py::test_preventive_order_needs_inspection_and_inspection_is_immutable
+
+    PASSED tests/unit/test_preventive_rules.py::test_inspection_result_is_computed_and_defects_need_notes_and_findings'
+  raw_log: evidence/raw/pytest-20261129T050107Z.log
+assertions:
+  expected: Sin inspección no se completa; la inspección no se reemplaza ni se edita
+  observed:
+    test_preventive_order_needs_inspection_and_inspection_is_immutable:
+      outcome: passed
+      reglas:
+        completar_sin_inspeccion: 422
+        lista_incompleta: 422
+        defecto_sin_hallazgos: 422
+        tecnico_no_asignado: 403
+        segunda_inspeccion: 409
+        update_directo_en_bd: rechazado por trigger
+        inspeccion_en_orden_reactiva: 409
+    test_inspection_result_is_computed_and_defects_need_notes_and_findings:
+      outcome: passed
+limitations: []
+related:
+  rules:
+  - CR-02-BR-03
+  - CR-02-BR-07

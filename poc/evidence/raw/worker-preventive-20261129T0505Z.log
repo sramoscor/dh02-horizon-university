@@ -1,0 +1,13 @@
+== Job de generación preventiva de C-WORKER en contenedores · commit 29291d6793d83b16e314eda74014e11cea723fea · PREVENTIVE_GENERATION_SECONDS=300
+== docker compose logs worker (líneas worker_started y preventive_generation)
+worker-1  | 2026-11-29 05:00:46,429 INFO dh02.worker worker_started poll=2.0s lease=15.0s backoff=(5.0, 10.0, 20.0, 30.0) max_attempts=12 timeout=5.0s
+worker-1  | 2026-11-29 05:05:46,509 INFO dh02.worker preventive_generation generated=['WO-3001', 'WO-3002', 'WO-3003'] existing=0 skipped=[]
+== base dh02: órdenes después del primer ciclo
+ work_order_id |   origin   | plan_id | period_key |  status  |            due_at             
+---------------+------------+---------+------------+----------+-------------------------------
+ WO-3000       | REACTIVE   |         |            | ASSIGNED | 2026-12-02 03:31:04.708204+00
+ WO-3001       | PREVENTIVE | PM-501  | 2026-10    | CREATED  | 2027-01-01 00:00:00+00
+ WO-3002       | PREVENTIVE | PM-502  | 2026-11    | CREATED  | 2026-12-01 00:00:00+00
+ WO-3003       | PREVENTIVE | PM-503  | 2026-07    | CREATED  | 2027-01-01 00:00:00+00
+(4 rows)
+

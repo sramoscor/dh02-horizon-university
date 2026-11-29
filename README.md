@@ -4,13 +4,14 @@ Proyecto del curso Software Design II · Caso Horizon University (Oficina de Ins
 
 **Equipo consultor:** María Fernanda Romero · Sebastián Brito · Samuel Ramos
 
-## Estado actual (2026-11-07)
+## Estado actual (2026-11-29) — versión E4
 
 | Aspecto | Estado |
 |---|---|
 | Evaluación 2 — Arquitectura y Diseño | Documentada ([`docs/evaluation-2/`](docs/evaluation-2/)) |
-| Evaluación 3 — Primer incremento ejecutable | Corte vertical P0 implementado en [`poc/`](poc/); documentación en [`docs/evaluation-3/`](docs/evaluation-3/) |
-| Pruebas | Resultados reales en [`poc/evidence/SUMMARY.md`](poc/evidence/SUMMARY.md) (PASSED / FAILED / NOT_EXECUTED) |
+| Evaluación 3 — Primer incremento ejecutable | Corte vertical P0 en [`poc/`](poc/); documentación en [`docs/evaluation-3/`](docs/evaluation-3/) |
+| **Evaluación 4 — CR-02 planes preventivos** | Implementado sobre el incremento de la E3; cambio, impacto, ADRs, vistas, trazabilidad y guion en [`docs/evaluation-4/`](docs/evaluation-4/README.md) |
+| Pruebas | Resultados reales de la versión E4 en [`poc/evidence/SUMMARY.md`](poc/evidence/SUMMARY.md) (PASSED / FAILED / NOT_EXECUTED) |
 
 ## Estructura
 
@@ -18,14 +19,15 @@ Proyecto del curso Software Design II · Caso Horizon University (Oficina de Ins
 |---|---|
 | [`docs/evaluation-2/`](docs/evaluation-2/) | Documento de arquitectura y diseño de la Evaluación 2 (fuente del diseño) |
 | [`docs/evaluation-3/`](docs/evaluation-3/) | Divergencias, ADR-009, matriz de estado, trazabilidad, vistas actualizadas, guion de la demo |
+| [`docs/evaluation-4/`](docs/evaluation-4/README.md) | CR-02: cambio e impacto, ADRs E4-010…012, vistas, trazabilidad, estado y límites, guion del video |
 | [`poc/`](poc/) | Código del incremento, pruebas y evidencia ([instrucciones](poc/README.md)) |
 
 ## Inicio rápido
 
 ```bash
 cd poc
-make up          # http://localhost:8501
-make evidence    # ejecuta las pruebas y escribe poc/evidence/
+make up          # http://localhost:8501  (sin Make: docker compose up -d --build --wait)
+make env-check   # desde cero + humo + todas las pruebas → poc/evidence/  (sin Make: bash scripts/t_env_01.sh)
 ```
 
 ## Tecnologías

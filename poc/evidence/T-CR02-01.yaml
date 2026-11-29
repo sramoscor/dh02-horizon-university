@@ -1,0 +1,116 @@
+test_id: T-CR02-01
+status: PASSED
+source_commit: 29291d6793d83b16e314eda74014e11cea723fea
+source_tree_dirty: 'false'
+code_refs:
+- poc/backend/application/preventive.py:PreventiveMaintenanceService.generate
+- poc/backend/infrastructure/sql.py:SqlWorkOrders.add
+- poc/migrations/versions/0002_preventive_plans.py
+- poc/backend/application/preventive.py:PreventiveMaintenanceService.generate_due
+- poc/backend/domain/preventive.py
+- poc/backend/domain/transitions.py:PLAN_TRANSITIONS
+executed_at: '2026-11-29T05:04:21+00:00'
+executor: make evidence (pytest en el contenedor 'test')
+environment:
+  os: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 (contenedor Docker 'test')
+  runtime: Python 3.13.17
+  database: PostgreSQL 17.10 (Debian 17.10-1.pgdg12+1)
+  migration: alembic head 0001
+fixture:
+  version: fixtures/seed.json + fixtures/directory.json
+  reset_procedure: seeding.reset() antes de cada prueba (TRUNCATE + seed)
+execution:
+  command: make evidence → python -m tests.evidence_runner → pytest -v -rA --tb=short -p no:cacheprovider
+  pytest_nodes:
+  - node: tests/integration/test_preventive.py::test_generate_period_once_and_regenerate_without_duplicates
+    outcome: passed
+    duration_s: 0.144
+  - node: tests/integration/test_preventive.py::test_concurrent_generation_by_people_and_worker_creates_one_order
+    outcome: passed
+    duration_s: 6.884
+  - node: tests/unit/test_preventive_rules.py::test_quarterly_periods_are_stable[day0-2026-10-ends0]
+    outcome: passed
+    duration_s: 0.0
+  - node: tests/unit/test_preventive_rules.py::test_quarterly_periods_are_stable[day1-2026-10-ends1]
+    outcome: passed
+    duration_s: 0.0
+  - node: tests/unit/test_preventive_rules.py::test_quarterly_periods_are_stable[day2-2026-10-ends2]
+    outcome: passed
+    duration_s: 0.0
+  - node: tests/unit/test_preventive_rules.py::test_quarterly_periods_are_stable[day3-2027-01-ends3]
+    outcome: passed
+    duration_s: 0.0
+  - node: tests/unit/test_preventive_rules.py::test_period_resolution_rejects_misaligned_and_far_periods
+    outcome: passed
+    duration_s: 0.0
+  raw_output: 'tests/integration/test_preventive.py::test_generate_period_once_and_regenerate_without_duplicates
+    PASSED [ 10%]
+
+    tests/integration/test_preventive.py::test_concurrent_generation_by_people_and_worker_creates_one_order PASSED
+    [ 11%]
+
+    tests/unit/test_preventive_rules.py::test_quarterly_periods_are_stable[day0-2026-10-ends0] PASSED [ 40%]
+
+    tests/unit/test_preventive_rules.py::test_quarterly_periods_are_stable[day1-2026-10-ends1] PASSED [ 41%]
+
+    tests/unit/test_preventive_rules.py::test_quarterly_periods_are_stable[day2-2026-10-ends2] PASSED [ 42%]
+
+    tests/unit/test_preventive_rules.py::test_quarterly_periods_are_stable[day3-2027-01-ends3] PASSED [ 42%]
+
+    tests/unit/test_preventive_rules.py::test_period_resolution_rejects_misaligned_and_far_periods PASSED [ 43%]
+
+    PASSED tests/integration/test_preventive.py::test_generate_period_once_and_regenerate_without_duplicates
+
+    PASSED tests/integration/test_preventive.py::test_concurrent_generation_by_people_and_worker_creates_one_order
+
+    PASSED tests/unit/test_preventive_rules.py::test_quarterly_periods_are_stable[day0-2026-10-ends0]
+
+    PASSED tests/unit/test_preventive_rules.py::test_quarterly_periods_are_stable[day1-2026-10-ends1]
+
+    PASSED tests/unit/test_preventive_rules.py::test_quarterly_periods_are_stable[day2-2026-10-ends2]
+
+    PASSED tests/unit/test_preventive_rules.py::test_quarterly_periods_are_stable[day3-2027-01-ends3]
+
+    PASSED tests/unit/test_preventive_rules.py::test_period_resolution_rejects_misaligned_and_far_periods'
+  raw_log: evidence/raw/pytest-20261129T050107Z.log
+assertions:
+  expected: 'Plan + período → una orden; regenerar devuelve la misma sin crear nada | Supervisor, coordinador y
+    worker generan a la vez: una sola orden por período'
+  observed:
+    test_generate_period_once_and_regenerate_without_duplicates:
+      outcome: passed
+      generacion:
+        primera: 201
+        repetida_mismo_usuario: 200
+        repetida_coordinador: 200
+        worker_existentes:
+        - WO-3001
+        ordenes_del_plan_en_periodo: 1
+        periodo:
+          periodKey: 2026-10
+          startsOn: '2026-10-01'
+          endsOn: '2027-01-01'
+    test_concurrent_generation_by_people_and_worker_creates_one_order:
+      outcome: passed
+      carreras:
+        ensayos: 15
+        una_orden_por_periodo: 15
+        un_solo_201: 15
+    test_quarterly_periods_are_stable[day0-2026-10-ends0]:
+      outcome: passed
+    test_quarterly_periods_are_stable[day1-2026-10-ends1]:
+      outcome: passed
+    test_quarterly_periods_are_stable[day2-2026-10-ends2]:
+      outcome: passed
+    test_quarterly_periods_are_stable[day3-2027-01-ends3]:
+      outcome: passed
+    test_period_resolution_rejects_misaligned_and_far_periods:
+      outcome: passed
+limitations:
+- Tres generadores por ensayo (supervisor, coordinador y worker en proceso) con retención de 0,4 s.
+related:
+  rules:
+  - CR-02-BR-02
+  decisions:
+  - E4-ADR-011
+  - E2-ADR-003

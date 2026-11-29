@@ -1,0 +1,47 @@
+test_id: T-CR02-06
+status: PASSED
+source_commit: 29291d6793d83b16e314eda74014e11cea723fea
+source_tree_dirty: 'false'
+code_refs:
+- poc/migrations/versions/0002_preventive_plans.py
+executed_at: '2026-11-29T05:04:21+00:00'
+executor: make evidence (pytest en el contenedor 'test')
+environment:
+  os: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 (contenedor Docker 'test')
+  runtime: Python 3.13.17
+  database: PostgreSQL 17.10 (Debian 17.10-1.pgdg12+1)
+  migration: alembic head 0001
+fixture:
+  version: fixtures/seed.json + fixtures/directory.json
+  reset_procedure: seeding.reset() antes de cada prueba (TRUNCATE + seed)
+execution:
+  command: make evidence → python -m tests.evidence_runner → pytest -v -rA --tb=short -p no:cacheprovider
+  pytest_nodes:
+  - node: tests/integration/test_preventive.py::test_migration_keeps_evaluation_3_data
+    outcome: passed
+    duration_s: 1.852
+  raw_output: 'tests/integration/test_preventive.py::test_migration_keeps_evaluation_3_data PASSED [ 14%]
+
+    PASSED tests/integration/test_preventive.py::test_migration_keeps_evaluation_3_data'
+  raw_log: evidence/raw/pytest-20261129T050107Z.log
+assertions:
+  expected: 0001 → 0002 conserva las órdenes de la Evaluación 3 tal como estaban (REACTIVE)
+  observed:
+    test_migration_keeps_evaluation_3_data:
+      outcome: passed
+      migracion:
+        ordenes_e3:
+        - WO-3000
+        - WO-3001
+        identicas: true
+        conteos_antes_y_despues:
+          work_order: 2
+          assignment: 2
+          audit_event: 12
+          outbox_event: 3
+          triage_record: 2
+        origen_asignado: REACTIVE
+limitations: []
+related:
+  decisions:
+  - E4-ADR-010

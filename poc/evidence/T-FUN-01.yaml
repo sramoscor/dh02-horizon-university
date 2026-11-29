@@ -1,6 +1,6 @@
 test_id: T-FUN-01
 status: PASSED
-source_commit: 466210e3775f5932a1bdc9f315c50d9e26de854a
+source_commit: 29291d6793d83b16e314eda74014e11cea723fea
 source_tree_dirty: 'false'
 code_refs:
 - poc/backend/application/requests.py:RequestService
@@ -10,10 +10,10 @@ code_refs:
 - poc/backend/application/work_orders.py:apply_assignment
 - poc/backend/domain/policies.py:AssignmentPolicy
 - poc/backend/infrastructure/sql.py:SqlWorkLog.technician_candidates
-executed_at: '2026-11-07T23:29:46+00:00'
+executed_at: '2026-11-29T05:04:21+00:00'
 executor: make evidence (pytest en el contenedor 'test')
 environment:
-  os: Linux 7.0.0-42-generic x86_64 (contenedor Docker 'test')
+  os: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 (contenedor Docker 'test')
   runtime: Python 3.13.17
   database: PostgreSQL 17.10 (Debian 17.10-1.pgdg12+1)
   migration: alembic head 0001
@@ -25,28 +25,28 @@ execution:
   pytest_nodes:
   - node: tests/integration/test_flow.py::test_full_vertical_slice
     outcome: passed
-    duration_s: 0.452
+    duration_s: 0.906
   - node: tests/integration/test_flow.py::test_reopen_returns_order_to_flow
     outcome: passed
-    duration_s: 0.2
+    duration_s: 0.507
   - node: tests/integration/test_work_orders.py::test_assignment_policy_recommends_least_loaded_specialist
     outcome: passed
-    duration_s: 0.204
+    duration_s: 0.184
   - node: tests/integration/test_work_orders.py::test_no_eligible_technician_leaves_order_unassigned
     outcome: passed
-    duration_s: 0.123
+    duration_s: 0.099
   - node: tests/integration/test_work_orders.py::test_supervisor_reassigns_in_progress_and_keeps_state
     outcome: passed
-    duration_s: 0.14
+    duration_s: 0.138
   - node: tests/integration/test_work_orders.py::test_technician_cannot_record_work_on_closed_order
     outcome: passed
-    duration_s: 0.087
+    duration_s: 0.081
   raw_output: "tests/integration/test_flow.py::test_full_vertical_slice PASSED          [  7%]\ntests/integration/test_flow.py::test_reopen_returns_order_to_flow\
-    \ PASSED [  8%]\ntests/integration/test_work_orders.py::test_assignment_policy_recommends_least_loaded_specialist\
-    \ PASSED [ 21%]\ntests/integration/test_work_orders.py::test_no_eligible_technician_leaves_order_unassigned\
-    \ PASSED [ 21%]\ntests/integration/test_work_orders.py::test_supervisor_reassigns_in_progress_and_keeps_state\
-    \ PASSED [ 22%]\ntests/integration/test_work_orders.py::test_technician_cannot_record_work_on_closed_order PASSED\
-    \ [ 23%]\nPASSED tests/integration/test_flow.py::test_full_vertical_slice\nPASSED tests/integration/test_flow.py::test_reopen_returns_order_to_flow\n\
+    \ PASSED [  7%]\ntests/integration/test_work_orders.py::test_assignment_policy_recommends_least_loaded_specialist\
+    \ PASSED [ 24%]\ntests/integration/test_work_orders.py::test_no_eligible_technician_leaves_order_unassigned\
+    \ PASSED [ 24%]\ntests/integration/test_work_orders.py::test_supervisor_reassigns_in_progress_and_keeps_state\
+    \ PASSED [ 25%]\ntests/integration/test_work_orders.py::test_technician_cannot_record_work_on_closed_order PASSED\
+    \ [ 26%]\nPASSED tests/integration/test_flow.py::test_full_vertical_slice\nPASSED tests/integration/test_flow.py::test_reopen_returns_order_to_flow\n\
     PASSED tests/integration/test_work_orders.py::test_assignment_policy_recommends_least_loaded_specialist\nPASSED\
     \ tests/integration/test_work_orders.py::test_no_eligible_technician_leaves_order_unassigned\nPASSED tests/integration/test_work_orders.py::test_supervisor_reassigns_in_progress_and_keeps_state\n\
     PASSED tests/integration/test_work_orders.py::test_technician_cannot_record_work_on_closed_order\nAUDIT\n  ('REQUEST_DRAFTED',\
@@ -58,7 +58,7 @@ execution:
     \  ('WORK_ORDER_CONFIRMED', 'PENDING_CONFIRMATION', 'CLOSED')\nOUTBOX ['RequestSubmitted', 'RequestSubmitted',\
     \ 'RequestTriaged', 'WorkOrderAssigned', 'WorkOrderAssigned', 'WorkOrderBlocked', 'WorkOrderPendingConfirmation',\
     \ 'WorkOrderPendingConfirmation', 'WorkOrderClosed']\n"
-  raw_log: evidence/raw/pytest-20261107T232645Z.log
+  raw_log: evidence/raw/pytest-20261129T050107Z.log
 assertions:
   expected: Cada transición legal con su auditoría; estado visible al solicitante en cada paso
   observed:
@@ -116,9 +116,11 @@ assertions:
         material_usage: 1
         observation: 1
         completion_confirmation: 1
-        audit_event: 19
+        audit_event: 22
         outbox_event: 9
         command_receipt: 11
+        preventive_plan: 3
+        inspection_record: 0
     test_reopen_returns_order_to_flow:
       outcome: passed
       reapertura: PENDING_CONFIRMATION → REOPENED (motivo) → ASSIGNED
