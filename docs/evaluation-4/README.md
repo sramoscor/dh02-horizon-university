@@ -52,4 +52,5 @@ arranca desde cero, siembra, prueba de humo y suite completa.
 | pytest | **169 pasaron, 0 fallaron** (incluye las lentas: carreras de 100 ensayos y caída de 2 min) · [`pytest-20261129T050107Z.log`](../../poc/evidence/raw/pytest-20261129T050107Z.log) |
 | Catálogo | **25 PASSED · 0 FAILED · 11 NOT_EXECUTED** — las 7 del cambio (T-CR02-01…07) y las 18 de la E3 pasan; las 11 sin ejecutar son las mismas pendientes de la E3 |
 | Job del worker en contenedores | Primer ciclo a los 300 s generó WO-3001/3002/3003 (una por plan activo) · [`worker-preventive-20261129T0505Z.log`](../../poc/evidence/raw/worker-preventive-20261129T0505Z.log) |
+| Paquete descomprimido en carpeta limpia | El ZIP (`git archive` de la rama `eval-4`), sin `.git` ni `.env`: `docker compose up` sano, humo **OK** y **166 pruebas pasaron** (`-m "not slow"`) · [`zip-clean-check-20261129.log`](../../poc/evidence/raw/zip-clean-check-20261129.log) |
 | Interfaz | Revisada a mano en el navegador: generar dos veces (201 y luego «ya tenía su orden»), inspección con defecto → «FAILED · se creó la orden correctiva». Sin prueba automática. |

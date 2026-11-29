@@ -1,0 +1,155 @@
+== ZIP DH02_Equipo_E4.zip descomprimido en carpeta nueva, sin git, sin .env · 2026-11-29T05:06:44Z
+#1 [internal] load local bake definitions
+#1 reading from stdin 3.37kB 0.1s done
+#1 DONE 0.1s
+#2 [web internal] load build definition from Dockerfile
+#2 transferring dockerfile: 645B 0.0s done
+#2 DONE 0.1s
+#3 [worker internal] load build definition from Dockerfile
+#3 transferring dockerfile: 570B 0.0s done
+#3 DONE 0.1s
+#4 [api internal] load metadata for docker.io/library/python:3.13.17-slim-bookworm
+#4 DONE 1.1s
+#5 [worker internal] load .dockerignore
+#5 transferring context: 133B done
+#5 DONE 0.1s
+#6 [web internal] load .dockerignore
+#6 transferring context: 2B done
+#6 DONE 0.1s
+#7 [mocks internal] load build context
+#7 DONE 0.0s
+#8 [mocks 1/6] FROM docker.io/library/python:3.13.17-slim-bookworm@sha256:e32be0e55814a08977501ca863271d9bd02443710db8f2afaf8372e2c4508530
+#8 resolve docker.io/library/python:3.13.17-slim-bookworm@sha256:e32be0e55814a08977501ca863271d9bd02443710db8f2afaf8372e2c4508530
+#8 resolve docker.io/library/python:3.13.17-slim-bookworm@sha256:e32be0e55814a08977501ca863271d9bd02443710db8f2afaf8372e2c4508530 0.1s done
+#8 DONE 0.1s
+#7 [mocks internal] load build context
+#7 ...
+#9 [web internal] load build context
+#9 transferring context: 52.43kB 0.1s done
+#9 DONE 0.1s
+#10 [web 2/6] WORKDIR /app
+#10 CACHED
+#11 [web 4/6] RUN pip install --no-cache-dir -r requirements.txt -c constraints.txt
+#11 CACHED
+#12 [web 3/6] COPY requirements.txt constraints.txt ./
+#12 CACHED
+#13 [web 5/6] COPY . ./web/
+#13 CACHED
+#14 [web 6/6] RUN useradd --create-home --uid 1000 app && chown -R app /app
+#14 CACHED
+#7 [mocks internal] load build context
+#7 transferring context: 581.48kB 0.4s done
+#7 DONE 0.4s
+#15 [web] exporting to image
+#15 exporting layers 0.0s done
+#15 exporting manifest sha256:7eb00672c81753ab1e326de08fb50014f0d7f4281e32346c50a664c1427c85b1 0.0s done
+#15 exporting config sha256:da1a01a8a7a1606ddb5942cc50b506f2ad4723b5c46363bc86e025a821cd9628 0.0s done
+#15 exporting attestation manifest sha256:a596add8a5cfb4e494fc16619cc7a26354503dc5800b20812f1b887ba9cfa182
+#15 ...
+#7 [mocks internal] load build context
+#7 DONE 0.4s
+#10 [worker 2/6] WORKDIR /app
+#10 CACHED
+#16 [worker 3/6] COPY requirements.txt constraints.txt ./
+#16 CACHED
+#17 [worker 4/6] RUN pip install --no-cache-dir -r requirements.txt -c constraints.txt
+#17 CACHED
+#15 [web] exporting to image
+#15 exporting attestation manifest sha256:a596add8a5cfb4e494fc16619cc7a26354503dc5800b20812f1b887ba9cfa182 0.2s done
+#15 exporting manifest list sha256:c0f5dc5d85c4a1952aa811fb49403281877d61e83e9c457f643c3eaee7b2fa4b
+#15 exporting manifest list sha256:c0f5dc5d85c4a1952aa811fb49403281877d61e83e9c457f643c3eaee7b2fa4b 0.1s done
+#15 naming to docker.io/library/dh02-web:local
+#15 naming to docker.io/library/dh02-web:local 0.0s done
+#15 unpacking to docker.io/library/dh02-web:local 0.0s done
+#15 DONE 0.6s
+#18 [worker 5/6] COPY . .
+#18 DONE 0.4s
+#18 [api 5/6] COPY . .
+#18 DONE 0.4s
+#19 [worker 6/6] RUN useradd --create-home --uid 1000 app && chown -R app /app
+#19 ...
+#20 [web] resolving provenance for metadata file
+#20 DONE 0.1s
+#19 [worker 6/6] RUN useradd --create-home --uid 1000 app && chown -R app /app
+#19 DONE 10.1s
+#19 [api 6/6] RUN useradd --create-home --uid 1000 app && chown -R app /app
+#19 DONE 10.1s
+#21 [migrate] exporting to image
+#21 exporting layers
+#21 exporting layers 0.3s done
+#21 exporting manifest sha256:ef0af2409790a38c04dce15f38e2ecb01c66e256e06b09e2aed4be552cedb93d 0.1s done
+#21 exporting config sha256:696de1f1f1812d9e8761fbb5d73c2a78ce33b0a87d871065ae61292e0f0a5a3f
+#21 exporting config sha256:696de1f1f1812d9e8761fbb5d73c2a78ce33b0a87d871065ae61292e0f0a5a3f 0.1s done
+#21 exporting attestation manifest sha256:7c2cef9d8009ab77cd21341cf9630b314d556022f0bbc992997285c72002f2bf
+#21 exporting attestation manifest sha256:7c2cef9d8009ab77cd21341cf9630b314d556022f0bbc992997285c72002f2bf 0.2s done
+#21 exporting manifest list sha256:1834a6e9c7a2f20d8e31f5f02e64acb8082999bd4fb80702d532acc97e4c4a0c 0.1s done
+#21 naming to docker.io/library/dh02-backend:local
+#21 naming to docker.io/library/dh02-backend:local 0.0s done
+#21 unpacking to docker.io/library/dh02-backend:local
+#21 unpacking to docker.io/library/dh02-backend:local 0.2s done
+#21 DONE 1.1s
+#22 [mocks] exporting to image
+#22 exporting layers 0.3s done
+#22 exporting manifest sha256:b609d7e927704f2d71ad39602858540aac43ca59e68645527622f9c9040de908 0.1s done
+#22 exporting config sha256:49d4dfafd46f9fa2fc2b8bd878c26295c28577601301d18e2ab0e73a5c4ca6f2 0.1s done
+#22 exporting attestation manifest sha256:d55e0acdc549f015fb35579c72b8f38d6de0ab0b865b8e6b97c2d07ce1c04c5d 0.2s done
+#22 exporting manifest list sha256:0fe6ee019389843d56ad8f2b0cc43d3428767653cf423a36b0b33d3a8f57eb67 0.1s done
+#22 naming to docker.io/library/dh02-backend:local 0.0s done
+#22 unpacking to docker.io/library/dh02-backend:local 0.2s done
+#22 DONE 1.1s
+#23 [worker] exporting to image
+#23 exporting layers 0.3s done
+#23 exporting manifest sha256:473578fc7c3f2f40b6fbae049147cb3c390d269c19071469785284d3fb208768 0.1s done
+#23 exporting config sha256:78001b8ce2ed5cbedffecb5fc126c9be4ae579c333440860cf9f432df4aa084b 0.1s done
+#23 exporting attestation manifest sha256:ca2649848efddf9728e853c9cd24c21770c2215ece6d54ef9fe7c8b1126f8997 0.2s done
+#23 exporting manifest list sha256:919a8d0bcae2c5d81ec93de437174ee33e69db8f79cd7b6d57d36e95abeae58c 0.1s done
+#23 naming to docker.io/library/dh02-backend:local 0.0s done
+#23 unpacking to docker.io/library/dh02-backend:local 0.2s done
+#23 DONE 1.1s
+#24 [api] exporting to image
+#24 exporting layers 0.3s done
+#24 exporting manifest sha256:e7ff2f16ef08cddc4f30ee7e5c58641cd1a2a1f16eb0073bd12da0060fc4daf1 0.1s done
+#24 exporting config sha256:c84e4b19c157050dd4f89ebe406101c5d1d4d695ac61570f9d0921bd6e21ca93 0.1s done
+#24 exporting attestation manifest sha256:b0afbfdde916e7d935055a9bc78420f7180ae2b6e0bdd1b727ccad82e049a8e4 0.2s done
+#24 exporting manifest list sha256:efa719942275edf67fe9962e09dd342b7bdef7c3414427f9d349917e8317c41f 0.1s done
+#24 naming to docker.io/library/dh02-backend:local 0.0s done
+#24 unpacking to docker.io/library/dh02-backend:local 0.2s done
+#24 DONE 1.2s
+#25 [mocks] resolving provenance for metadata file
+#25 DONE 0.2s
+#26 [worker] resolving provenance for metadata file
+#26 DONE 0.1s
+#27 [migrate] resolving provenance for metadata file
+#27 DONE 0.2s
+#28 [api] resolving provenance for metadata file
+#28 DONE 0.0s
+ dh02-backend:local  Built
+ dh02-backend:local  Built
+ dh02-backend:local  Built
+ dh02-web:local  Built
+ dh02-backend:local  Built
+ Network dh02_default  Creating
+ Network dh02_default  Created
+ Volume dh02_dbdata  Creating
+ Volume dh02_dbdata  Created
+NAME            IMAGE                     COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+dh02-api-1      dh02-backend:local        "uvicorn backend.boo…"   api       19 seconds ago   Up 10 seconds (healthy)   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+dh02-db-1       postgres:17.10-bookworm   "docker-entrypoint.s…"   db        19 seconds ago   Up 18 seconds (healthy)   5432/tcp
+dh02-mocks-1    dh02-backend:local        "uvicorn mocks.app:a…"   mocks     19 seconds ago   Up 18 seconds (healthy)   0.0.0.0:8090->8090/tcp, [::]:8090->8090/tcp
+dh02-web-1      dh02-web:local            "streamlit run web/a…"   web       19 seconds ago   Up 6 seconds (healthy)    0.0.0.0:8501->8501/tcp, [::]:8501->8501/tcp
+dh02-worker-1   dh02-backend:local        "python -m backend.b…"   worker    19 seconds ago   Up 10 seconds (healthy)   8000/tcp
+[OK] C-API /health 
+[OK] C-WEB /_stcore/health 
+[OK] proyección del directorio sembrada 6
+[OK] crear borrador SR-2041
+[OK] enviar 
+[OK] tomar para triaje 
+[OK] triaje aprueba y asigna WO-3001
+[OK] C-WORKER entrega el outbox a X-NOTIFY {'DELIVERED'}
+[OK] demo-reset 
+HUMO T-ENV-01: OK
+........................................................................ [ 43%]
+........................................................................ [ 86%]
+......................                                                   [100%]
+../usr/local/lib/python3.13/site-packages/fastapi/testclient.py:1
+== exit 0
